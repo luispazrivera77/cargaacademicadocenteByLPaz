@@ -452,7 +452,8 @@ $('ficha').addEventListener('click', e => {
   else if (b.dataset.del !== undefined) d.a.splice(+b.dataset.del, 1);
   else if (b.dataset.delpie !== undefined) d.pie.splice(+b.dataset.delpie, 1);
   else if (b.id === 'rm') {
-    if (!armed) { armed = true; b.textContent = 'Confirmar eliminación (no se puede deshacer)'; return; }
+    const nombre = d.n || 'este docente';
+    if (!confirm(`¿Eliminar a ${nombre}? Esta acción no se puede deshacer.`)) return;
     state.docentes.splice(sel, 1);
     sel = Math.max(0, Math.min(sel, state.docentes.length - 1));
   } else return;
