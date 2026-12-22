@@ -70,9 +70,9 @@ summary{cursor:pointer;color:var(--muted)}
     <details class="no-print">
       <summary>Datos Dirección</summary>
       <div class="row" style="margin-top:8px;display:grid">
-        <label>Director(a)<input id="dirNombre"></label>
-        <label>Correo<input id="dirCorreo" type="email"></label>
-        <label>Teléfono<input id="dirTel" type="tel"></label>
+        <label>Director(a)<input id="dirNombre" placeholder="Ej.: María González Pérez"></label>
+        <label>Correo<input id="dirCorreo" type="email" placeholder="Ej.: direccion@colegio.cl"></label>
+        <label>Teléfono<input id="dirTel" type="tel" placeholder="Ej.: +56 9 1234 5678"></label>
       </div>
     </details>
   </nav>
@@ -312,15 +312,15 @@ function render() {
 
     <h2>Datos del docente</h2>
     <div class="row">
-      <label style="flex:2;min-width:220px">Nombre completo<input data-k="n" value="${esc(d.n)}"></label>
+      <label style="flex:2;min-width:220px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
       <label style="min-width:130px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
-      <label style="min-width:130px">Estamento<input data-k="estamento" value="${esc(d.estamento || '')}"></label>
-      <label style="min-width:180px">Correo<input data-k="correo" type="email" value="${esc(d.correo || '')}"></label>
+      <label style="min-width:130px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
+      <label style="min-width:180px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
     </div>
     <div class="row">
-      <label style="flex:1;min-width:180px">Título<input data-k="titulo" value="${esc(d.titulo || '')}"></label>
-      <label style="flex:1;min-width:150px">Mención<input data-k="mencion" value="${esc(d.mencion || '')}"></label>
-      <label style="min-width:150px">Asistente<input data-k="asistente" value="${esc(d.asistente || '')}"></label>
+      <label style="flex:1;min-width:180px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
+      <label style="flex:1;min-width:150px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
+      <label style="min-width:150px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
       <label style="flex:1;min-width:200px">Universidad<select data-k="universidad">${opts(UNIVERSIDADES, d.universidad || '', true)}</select></label>
     </div>
     <div class="row">
@@ -328,7 +328,7 @@ function render() {
       <label>Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
       <label>Jefatura<select data-k="jefatura">${opts(CURSOS.filter(c => c !== 'Jefatura'), d.jefatura || '', true)}</select></label>
       <label>Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
-      <label style="flex:1;min-width:180px">Motivo horas adicionales<input data-k="xm" value="${esc(d.xm || '')}"></label>
+      <label style="flex:1;min-width:180px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
     </div>
 
     <h2>Carga de cursos y asignaturas</h2>
