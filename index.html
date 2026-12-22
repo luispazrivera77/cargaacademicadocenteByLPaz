@@ -56,7 +56,7 @@ summary{cursor:pointer;color:var(--muted)}
 <body>
 <header>
   <h1>Carga académica docente</h1>
-  <span class="sub" id="dirInfo"></span>
+  <span class="sub">LPaz · WhatsApp +56 9 4152 4196</span>
   <button id="exportJson" type="button">Exportar JSON</button>
   <button id="importJsonBtn" type="button">Importar JSON</button>
   <input id="importJsonFile" type="file" accept="application/json" hidden>
@@ -67,14 +67,6 @@ summary{cursor:pointer;color:var(--muted)}
     <input id="q" type="search" placeholder="Buscar docente o RUT" aria-label="Buscar docente" style="width:100%">
     <div id="list"></div>
     <p><button id="add" type="button" style="width:100%">+ Agregar docente</button></p>
-    <details class="no-print">
-      <summary>Datos de contacto</summary>
-      <div class="row" style="margin-top:8px;display:grid">
-        <label>Nombre / Contacto<input id="dirNombre" placeholder="Ej.: LPaz"></label>
-        <label>Correo<input id="dirCorreo" type="email" placeholder="Ej.: direccion@colegio.cl"></label>
-        <label>Teléfono<input id="dirTel" type="tel" placeholder="Ej.: +56 9 1234 5678"></label>
-      </div>
-    </details>
   </nav>
   <section id="ficha" class="card"></section>
 </main>
@@ -134,7 +126,7 @@ const demo = [
   }
 ];
 
-const STORE_KEY = 'carga_docente_v4';
+const STORE_KEY = 'carga_docente_v5';
 let state = { directora: { ...DEFAULT_DIR }, docentes: demo };
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -196,14 +188,6 @@ const pieMin = d => d.pie.reduce((s, r) => {
   const e = parseMin(r[4]), sa = parseMin(r[5]);
   return s + (e !== null && sa !== null && sa > e ? sa - e : 0);
 }, 0);
-
-function renderHeaderDir() {
-  const dir = state.directora;
-  $('dirInfo').textContent = [dir.nombre, dir.correo, dir.telefono].filter(Boolean).join(' · ');
-  $('dirNombre').value = dir.nombre || '';
-  $('dirCorreo').value = dir.correo || '';
-  $('dirTel').value = dir.telefono || '';
-}
 
 function list() {
   const q = $('q').value.trim().toLowerCase();
@@ -294,7 +278,6 @@ function clashes() {
 }
 
 function render() {
-  renderHeaderDir();
   list();
   const d = state.docentes[sel];
   if (!d) {
@@ -497,17 +480,6 @@ $('ficha').addEventListener('change', async e => {
   if (!saveNow()) {
     $('aviso').textContent = 'Sin espacio en el navegador: la foto no se guardará al recargar.';
   }
-});
-
-// Dirección
-['dirNombre', 'dirCorreo', 'dirTel'].forEach(id => {
-  $(id).addEventListener('input', () => {
-    state.directora.nombre = $('dirNombre').value;
-    state.directora.correo = $('dirCorreo').value;
-    state.directora.telefono = $('dirTel').value;
-    save();
-    $('dirInfo').textContent = [state.directora.nombre, state.directora.correo, state.directora.telefono].filter(Boolean).join(' · ');
-  });
 });
 
 // Navegación
