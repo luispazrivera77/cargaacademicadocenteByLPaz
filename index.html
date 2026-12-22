@@ -267,6 +267,7 @@ const DETALLE_35 = ['PLANIFICACION', 'WEBCLASS', 'REVISION PRUEBAS', 'PREPARACIO
 
 const demo = [
   {
+    id: 'doc-demo-1',
     n: 'Fernando Amador León Monterrey',
     rut: '7.906.649-4',
     estamento: 'Docente',
@@ -289,11 +290,14 @@ const demo = [
     ],
     x: 0, xm: '', pie: [],
     nl65: [30, 45, 30, 120, 0],
-    nl35: [0, 0, 0, 0, 0]
+    nl35: [0, 0, 0, 0, 0],
+    hasPhoto: false
   }
 ];
 
 const STORE_KEY = 'carga_docente_v5';
+const IDB_NAME = 'carga_docente_fotos_db';
+const IDB_STORE = 'fotos';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';');
 const hm = m => {
@@ -307,18 +311,122 @@ const parseMin = t => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
+const makeId = () => 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
+// --- Almacenamiento de fotos en IndexedDB (Opción 2) ---
+let idbPromise = null;
+const fotoUrlCache = new Map();
+
+function openFotoDB() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Error abriendo IndexedDB'));
+  });
+  return idbPromise;
+}
+
+async function idbPutFoto(docId, blobOrDataUrl) {
+  let blob = blobOrDataUrl;
+  if (typeof blobOrDataUrl === 'string') {
+    const res = await fetch(blobOrDataUrl);
+    blob = await res.blob();
+  }
+  const db = await openFotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(blob, docId);
+    tx.oncomplete = () => {
+      revokeFotoUrl(docId);
+      resolve(true);
+    };
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbGetBlob(docId) {
+  const db = await openFotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const req = tx.objectStore(IDB_STORE).get(docId);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbDeleteFoto(docId) {
+  revokeFotoUrl(docId);
+  try {
+    const db = await openFotoDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(docId);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {}
+}
+
+function revokeFotoUrl(docId) {
+  const prev = fotoUrlCache.get(docId);
+  if (prev) {
+    URL.revokeObjectURL(prev);
+    fotoUrlCache.delete(docId);
+  }
+}
+
+async function getFotoObjectUrl(docId) {
+  if (!docId) return '';
+  if (fotoUrlCache.has(docId)) return fotoUrlCache.get(docId);
+  try {
+    const blob = await idbGetBlob(docId);
+    if (!blob) return '';
+    const url = URL.createObjectURL(blob);
+    fotoUrlCache.set(docId, url);
+    return url;
+  } catch (e) {
+    return '';
+  }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+// --- Persistencia ligera en localStorage ---
 let saveTimer = null;
+const buildCompactState = () => ({
+  ...state,
+  docentes: state.docentes.map(d => {
+    const copy = { ...d };
+    delete copy.f; // Nunca guardar base64 en localStorage
+    return copy;
+  })
+});
+
 const save = () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(buildCompactState())); } catch (e) {}
   }, 150);
 };
 const saveNow = () => {
   clearTimeout(saveTimer);
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORE_KEY, JSON.stringify(buildCompactState()));
     return true;
   } catch (e) { return false; }
 };
@@ -331,6 +439,8 @@ let state = {
   ramos: [...RAMOS_BASE],
   docentes: demo
 };
+
+const pendingLegacyPhotos = new Map();
 
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -369,6 +479,7 @@ const ensureRamoEnLista = nombre => {
 
 const normalizeDoc = d => {
   if (!d || typeof d !== 'object') return null;
+  if (!d.id || typeof d.id !== 'string') d.id = makeId();
   if (!Array.isArray(d.a)) d.a = [];
   if (!Array.isArray(d.pie)) d.pie = [];
   if (!Array.isArray(d.nl65) || d.nl65.length !== DETALLE_65.length) {
@@ -413,7 +524,17 @@ const normalizeDoc = d => {
   });
   d.c = Math.min(44, Math.max(1, parseInt(d.c, 10) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
-  if (d.f && !safeImg(d.f)) delete d.f;
+
+  // Migrar foto heredada en base64 si venía de localStorage o JSON
+  const legacy = safeImg(d.f);
+  if (legacy) {
+    pendingLegacyPhotos.set(d.id, legacy);
+    d.hasPhoto = true;
+    delete d.f;
+  } else {
+    d.hasPhoto = Boolean(d.hasPhoto);
+    delete d.f;
+  }
   return d;
 };
 
@@ -424,6 +545,7 @@ saveNow();
 let sel = 0;
 let armed = false;
 let lastCursosTrigger = null;
+let renderSeq = 0;
 
 const opts = (arr, v, allowEmpty = false) =>
   (allowEmpty ? `<option value=""${!v ? ' selected' : ''}>—</option>` : '') +
@@ -523,9 +645,7 @@ function openCursosModal(triggerEl = null) {
 
 function closeCursosModal() {
   $('cursosModal').hidden = true;
-  if (lastCursosTrigger && typeof lastCursosTrigger.focus === 'function') {
-    lastCursosTrigger.focus();
-  }
+  if (lastCursosTrigger && typeof lastCursosTrigger.focus === 'function') lastCursosTrigger.focus();
   lastCursosTrigger = null;
 }
 
@@ -575,6 +695,18 @@ const pieMin = d => d.pie.reduce((s, r) => {
   return s + (e !== null && sa !== null && sa > e ? sa - e : 0);
 }, 0);
 
+async function hydratePhotos(seq) {
+  const docsWithPhoto = state.docentes.filter(d => d.hasPhoto);
+  if (!docsWithPhoto.length) return;
+  await Promise.all(docsWithPhoto.map(async d => {
+    const url = await getFotoObjectUrl(d.id);
+    if (seq !== renderSeq || !url) return;
+    document.querySelectorAll(`img[data-doc-foto="${d.id}"]`).forEach(img => {
+      if (img.src !== url) img.src = url;
+    });
+  }));
+}
+
 function list() {
   const q = $('q').value.trim().toLowerCase();
   const rows = state.docentes
@@ -589,9 +721,12 @@ function list() {
   $('list').innerHTML = rows.map(({ d, i }) => {
     const max = getRow(d.c)[1];
     const t = totalLectivas(d);
-    const f = safeImg(d.f);
+    const cachedUrl = d.hasPhoto ? (fotoUrlCache.get(d.id) || '') : '';
+    const imgHtml = d.hasPhoto
+      ? `<img data-doc-foto="${esc(d.id)}" src="${esc(cachedUrl)}" alt="">`
+      : '';
     return `<button type="button" data-i="${i}" aria-current="${i === sel}">` +
-      (f ? `<img src="${f}" alt="">` : '') +
+      imgHtml +
       `<span>${esc(d.n || 'Sin nombre')}</span>` +
       `<span class="${t > max ? 'exceso' : ''}" title="Horas lectivas asignadas / máximo según contrato">${t}/${max}</span></button>`;
   }).join('');
@@ -669,6 +804,7 @@ function clashes() {
 }
 
 function render() {
+  const seq = ++renderSeq;
   closeRamoMenu();
   if (sel >= state.docentes.length) sel = Math.max(0, state.docentes.length - 1);
   list();
@@ -678,12 +814,12 @@ function render() {
     $('ficha').innerHTML = '<p>Agrega un docente para comenzar.</p>';
     return;
   }
-  const f = safeImg(d.f);
+  const cachedUrl = d.hasPhoto ? (fotoUrlCache.get(d.id) || '') : '';
   $('fotoBox').innerHTML = `
     <div class="row" style="margin-bottom:4px">
-      ${f ? `<img class="foto" src="${f}" alt="Foto de ${esc(d.n)}">` : ''}
-      <label class="no-print" style="flex:1;min-width:160px">Foto (opcional)<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
-      ${f ? '<button id="sinfoto" type="button" class="no-print">Quitar foto</button>' : ''}
+      ${d.hasPhoto ? `<img class="foto" data-doc-foto="${esc(d.id)}" src="${esc(cachedUrl)}" alt="Foto de ${esc(d.n)}">` : ''}
+      <label class="no-print" style="flex:1;min-width:160px">Foto (IndexedDB)<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      ${d.hasPhoto ? '<button id="sinfoto" type="button" class="no-print">Quitar foto</button>' : ''}
     </div>
     <p id="aviso" class="bad" role="alert" style="margin:4px 0 0"></p>
   `;
@@ -825,16 +961,19 @@ function render() {
   `;
   summary();
   clashes();
+  hydratePhotos(seq);
 }
 
 // Eventos de fotoBox
-$('fotoBox').addEventListener('click', e => {
+$('fotoBox').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b || b.id !== 'sinfoto') return;
   const d = state.docentes[sel];
   if (!d) return;
-  delete d.f;
+  d.hasPhoto = false;
+  pendingLegacyPhotos.delete(d.id);
   armed = false;
+  await idbDeleteFoto(d.id);
   saveNow();
   render();
 });
@@ -847,17 +986,23 @@ $('fotoBox').addEventListener('change', async e => {
     const img = await createImageBitmap(e.target.files[0]);
     const m = Math.min(img.width, img.height);
     const c = document.createElement('canvas');
-    c.width = c.height = 220;
-    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 220, 220);
-    d.f = c.toDataURL('image/jpeg', 0.78);
+    c.width = c.height = 180;
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 180, 180);
+    const blob = await new Promise((resolve, reject) => {
+      c.toBlob(b => {
+        if (b) return resolve(b);
+        c.toBlob(b2 => b2 ? resolve(b2) : reject(new Error('Sin blob')), 'image/jpeg', 0.78);
+      }, 'image/webp', 0.74);
+    });
+    await idbPutFoto(d.id, blob);
+    d.hasPhoto = true;
+    pendingLegacyPhotos.delete(d.id);
   } catch (x) {
-    $('aviso').textContent = 'No se pudo leer la imagen. Prueba con JPG o PNG.';
+    $('aviso').textContent = 'No se pudo procesar o guardar la imagen en IndexedDB.';
     return;
   }
+  saveNow();
   render();
-  if (!saveNow()) {
-    $('aviso').textContent = 'Sin espacio en el navegador: la foto no se guardará al recargar.';
-  }
 });
 
 // Eventos de ficha
@@ -955,7 +1100,7 @@ $('ficha').addEventListener('change', e => {
   }
 });
 
-$('ficha').addEventListener('click', e => {
+$('ficha').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.classList.contains('ramo-toggle')) {
@@ -1000,7 +1145,8 @@ $('ficha').addEventListener('click', e => {
   else if (b.id === 'rm') {
     const nombre = d.n || 'este docente';
     if (!confirm(`¿Eliminar a ${nombre}? Esta acción no se puede deshacer.`)) return;
-    state.docentes.splice(sel, 1);
+    const removed = state.docentes.splice(sel, 1)[0];
+    if (removed?.id) await idbDeleteFoto(removed.id);
     sel = Math.max(0, Math.min(sel, state.docentes.length - 1));
   } else return;
   armed = false;
@@ -1016,13 +1162,15 @@ $('list').onclick = e => {
 $('q').oninput = list;
 $('add').onclick = () => {
   const nd = normalizeDoc({
+    id: makeId(),
     n: 'Nuevo docente',
     colegio: state.colegioDefault || state.colegios[0] || '',
     c: 44,
     t: TIPOS[0],
     a: [],
     x: 0,
-    pie: []
+    pie: [],
+    hasPhoto: false
   });
   sel = state.docentes.push(nd) - 1;
   $('q').value = '';
@@ -1031,21 +1179,34 @@ $('add').onclick = () => {
   render();
 };
 
-// Exportar / Importar JSON
-$('exportJson').onclick = () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+// Exportar / Importar JSON (incluye fotos desde IndexedDB)
+$('exportJson').onclick = async () => {
+  const docentesExport = await Promise.all(state.docentes.map(async d => {
+    const out = { ...d };
+    delete out.f;
+    if (d.hasPhoto && d.id) {
+      try {
+        const blob = await idbGetBlob(d.id);
+        if (blob) out.f = await blobToDataUrl(blob);
+      } catch (e) {}
+    }
+    return out;
+  }));
+  const payload = { ...buildCompactState(), docentes: docentesExport };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'carga_academica.json';
   a.click();
   URL.revokeObjectURL(a.href);
 };
+
 $('importJsonBtn').onclick = () => $('importJsonFile').click();
 $('importJsonFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    if (file.size > 15 * 1024 * 1024) throw new Error('Archivo demasiado grande (máx. 15 MB)');
+    if (file.size > 50 * 1024 * 1024) throw new Error('Archivo demasiado grande (máx. 50 MB)');
     const parsed = JSON.parse(await file.text());
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.docentes)) {
       throw new Error('Formato inválido');
@@ -1058,6 +1219,8 @@ $('importJsonFile').onchange = async e => {
     const directora = (parsed.directora && typeof parsed.directora === 'object')
       ? { ...DEFAULT_DIR, ...parsed.directora }
       : { ...DEFAULT_DIR };
+
+    const oldIds = new Set(state.docentes.map(d => d.id).filter(Boolean));
     state = {
       directora,
       colegios,
@@ -1068,6 +1231,13 @@ $('importJsonFile').onchange = async e => {
     };
     ensureColegioEnLista(state.colegioDefault);
     state.docentes = state.docentes.map(normalizeDoc).filter(Boolean);
+
+    const newIds = new Set(state.docentes.map(d => d.id).filter(Boolean));
+    for (const id of oldIds) {
+      if (!newIds.has(id)) await idbDeleteFoto(id);
+    }
+    await migrateLegacyPhotos();
+
     sel = 0;
     armed = false;
     saveNow();
@@ -1078,11 +1248,21 @@ $('importJsonFile').onchange = async e => {
   e.target.value = '';
 };
 
+async function migrateLegacyPhotos() {
+  if (!pendingLegacyPhotos.size) return;
+  for (const [docId, dataUrl] of [...pendingLegacyPhotos.entries()]) {
+    try {
+      await idbPutFoto(docId, dataUrl);
+      pendingLegacyPhotos.delete(docId);
+    } catch (e) {}
+  }
+}
+
 // Guía interactiva
 const PASOS = [
   ['#q', 'Busca rápidamente a un docente por nombre o RUT en la lista.'],
   ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha con el colegio predeterminado.'],
-  ['#foto', 'Opcional: sube una foto del docente (se recorta y guarda automáticamente en el navegador).'],
+  ['#foto', 'Opcional: sube una foto del docente (se comprime y guarda en IndexedDB sin saturar localStorage).'],
   ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y colegio.'],
   ['#addColegio', 'Usa «Usar siempre» para fijar el colegio por defecto o «+ Colegio» para agregar otro colegio.'],
   ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
@@ -1091,7 +1271,7 @@ const PASOS = [
   ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
   ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
-  ['#exportJson', 'Exporta un respaldo en JSON para guardar o compartir toda la base de docentes.'],
+  ['#exportJson', 'Exporta un respaldo en JSON incluyendo las fotos recuperadas desde IndexedDB.'],
   ['#importJsonBtn', 'Importa un archivo JSON previo para recuperar o cargar datos en otro equipo.'],
   ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia sin botones ni barra lateral.'],
   ['#rm', 'Elimina la ficha actual si ya no la necesitas; aparecerá una confirmación que permite cancelar.']
@@ -1143,6 +1323,7 @@ addEventListener('keydown', e => {
 });
 
 render();
+migrateLegacyPhotos().then(() => hydratePhotos(renderSeq));
 </script>
 </body>
 </html>
