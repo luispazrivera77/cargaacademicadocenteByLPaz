@@ -202,6 +202,15 @@ const formatRamoTitle = s => {
   }).join(' ');
 };
 
+const isValidRamo = s => {
+  const limpio = formatRamoTitle(s);
+  if (!limpio) return false;
+  const key = normKey(limpio);
+  if (key === 'cienc') return false;
+  if (SIGLAS_RAMOS.has(key)) return true;
+  return limpio.length >= 4;
+};
+
 const cursoRank = nombre => {
   const k = normKey(nombre);
   const idx = CURSOS.findIndex(c => normKey(c) === k);
@@ -226,8 +235,8 @@ const dedupeSortCursos = arr => {
 const dedupeSort = arr => {
   const map = new Map();
   arr.forEach(item => {
+    if (!isValidRamo(item)) return;
     const limpio = formatRamoTitle(item);
-    if (!limpio) return;
     const key = normKey(limpio);
     if (!map.has(key)) map.set(key, limpio);
   });
@@ -382,8 +391,8 @@ const ensureCursoEnLista = nombre => {
 };
 
 const ensureRamoEnLista = nombre => {
+  if (!isValidRamo(nombre)) return;
   const limpio = formatRamoTitle(nombre);
-  if (!limpio) return;
   const key = normKey(limpio);
   if (!state.ramos.some(r => normKey(r) === key)) {
     state.ramos = dedupeSort([...state.ramos, limpio]);
@@ -406,15 +415,21 @@ const normalizeDoc = d => {
   d.a.forEach(r => {
     if (r && r[0]) ensureCursoEnLista(r[0]);
     if (r && r[1]) {
-      r[1] = formatRamoTitle(r[1]);
-      ensureRamoEnLista(r[1]);
+      if (!isValidRamo(r[1])) r[1] = '';
+      else {
+        r[1] = formatRamoTitle(r[1]);
+        ensureRamoEnLista(r[1]);
+      }
     }
   });
   d.pie.forEach(r => {
     if (r && r[0]) ensureCursoEnLista(r[0]);
     if (r && r[1]) {
-      r[1] = formatRamoTitle(r[1]);
-      ensureRamoEnLista(r[1]);
+      if (!isValidRamo(r[1])) r[1] = '';
+      else {
+        r[1] = formatRamoTitle(r[1]);
+        ensureRamoEnLista(r[1]);
+      }
     }
   });
   d.c = Math.min(44, Math.max(1, parseInt(d.c) || 1));
@@ -424,6 +439,7 @@ const normalizeDoc = d => {
 
 ensureColegioEnLista(state.colegioDefault);
 state.docentes.forEach(normalizeDoc);
+saveNow();
 
 let sel = 0;
 let armed = false;
@@ -941,11 +957,11 @@ $('ficha').addEventListener('change', e => {
     return;
   }
   if (el.dataset.f === '1' && el.value.trim()) {
-    const limpio = formatRamoTitle(el.value);
+    const limpio = isValidRamo(el.value) ? formatRamoTitle(el.value) : '';
     el.value = limpio;
     if (el.dataset.j !== undefined) d.a[+el.dataset.j][1] = limpio;
     else if (el.dataset.pie !== undefined) d.pie[+el.dataset.pie][1] = limpio;
-    ensureRamoEnLista(limpio);
+    if (limpio) ensureRamoEnLista(limpio);
     saveNow();
   }
 });
