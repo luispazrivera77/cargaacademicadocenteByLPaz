@@ -166,24 +166,38 @@ summary{cursor:pointer;color:var(--muted)}
 // Tabla oficial ResumenHoras del Excel (1..44 horas de contrato):
 // [horasContrato, maxLectivasHA, aulaMin, recreoMin, noLectivasMin, nl65Min, nl35Min]
 const RESUMEN = [[1, 1, 45, 4, 11, 7, 4], [2, 2, 90, 8, 22, 14, 8], [3, 3, 135, 12, 33, 21, 12], [4, 3, 135, 16, 89, 58, 31], [5, 4, 180, 20, 100, 65, 35], [6, 5, 225, 25, 110, 72, 38], [7, 6, 270, 29, 121, 79, 42], [8, 7, 315, 33, 132, 86, 46], [9, 8, 360, 37, 143, 93, 50], [10, 9, 405, 41, 154, 100, 54], [11, 10, 450, 45, 165, 107, 58], [12, 10, 450, 49, 221, 144, 77], [13, 11, 495, 53, 232, 151, 81], [14, 12, 540, 57, 243, 158, 85], [15, 13, 585, 61, 254, 165, 89], [16, 14, 630, 65, 265, 172, 93], [17, 15, 675, 70, 275, 179, 96], [18, 16, 720, 74, 286, 186, 100], [19, 16, 720, 78, 342, 222, 120], [20, 17, 765, 82, 353, 229, 124], [21, 18, 810, 86, 364, 237, 127], [22, 19, 855, 90, 375, 244, 131], [23, 20, 900, 94, 386, 251, 135], [24, 21, 945, 98, 397, 258, 139], [25, 22, 990, 102, 408, 265, 143], [26, 22, 990, 106, 464, 302, 162], [27, 23, 1035, 110, 475, 309, 166], [28, 24, 1080, 115, 485, 315, 170], [29, 25, 1125, 119, 496, 322, 174], [30, 26, 1170, 123, 507, 330, 177], [31, 27, 1215, 127, 518, 337, 181], [32, 28, 1260, 131, 529, 344, 185], [33, 29, 1305, 135, 540, 351, 189], [34, 29, 1305, 139, 596, 387, 209], [35, 30, 1350, 143, 607, 395, 212], [36, 31, 1395, 147, 618, 402, 216], [37, 32, 1440, 151, 629, 409, 220], [38, 33, 1485, 155, 640, 416, 224], [39, 34, 1530, 160, 650, 422, 228], [40, 35, 1575, 164, 661, 430, 231], [41, 35, 1575, 168, 717, 466, 251], [42, 36, 1620, 172, 728, 473, 255], [43, 37, 1665, 176, 739, 480, 259], [44, 38, 1710, 180, 750, 488, 262]];
-const CURSOS = [
-  "1º Básico A", "1º Básico B", "1º Básico C",
-  "2º Básico A", "2º Básico B", "2º Básico C",
-  "3º Básico A", "3º Básico B", "3º Básico C",
-  "4º Básico A", "4º Básico B", "4º Básico C",
-  "5º Básico A", "5º Básico B", "5º Básico C",
-  "6º Básico A", "6º Básico B", "6º Básico C",
-  "7º Básico A", "7º Básico B", "7º Básico C",
-  "8º Básico A", "8º Básico B", "8º Básico C",
-  "1º Medio A", "1º Medio B", "1º Medio C",
-  "2º Medio A", "2º Medio B", "2º Medio C",
-  "3º Medio A", "3º Medio B", "3º Medio C",
-  "4º Medio A", "4º Medio B", "4º Medio C",
-  "Jefatura"
-];
+const PARALELOS = ["A", "B", "C"];
+const CURSOS_BASICA = Array.from({ length: 8 }, (_, i) =>
+  PARALELOS.map(p => `${i + 1}º Básico ${p}`)
+).flat();
+const CURSOS_MEDIA = Array.from({ length: 4 }, (_, i) =>
+  PARALELOS.map(p => `${i + 1}º Medio ${p}`)
+).flat();
+const CURSOS = [...CURSOS_BASICA, ...CURSOS_MEDIA, "Jefatura"];
 
 const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const BASE_CURSOS_KEYS = new Set(CURSOS.map(normKey));
+
+const cursoRank = nombre => {
+  const k = normKey(nombre);
+  const idx = CURSOS.findIndex(c => normKey(c) === k);
+  return idx >= 0 ? idx : CURSOS.length - 0.5;
+};
+
+const dedupeSortCursos = arr => {
+  const map = new Map();
+  arr.forEach(item => {
+    const limpio = String(item || '').trim();
+    if (!limpio) return;
+    const key = normKey(limpio);
+    if (!map.has(key)) map.set(key, limpio);
+  });
+  return [...map.values()].sort((a, b) => {
+    const ra = cursoRank(a), rb = cursoRank(b);
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b, 'es', { sensitivity: 'base' });
+  });
+};
 
 const dedupeSort = arr => {
   const map = new Map();
@@ -194,16 +208,6 @@ const dedupeSort = arr => {
     if (!map.has(key)) map.set(key, limpio);
   });
   return [...map.values()].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-};
-const dedupeKeepOrder = arr => {
-  const map = new Map();
-  arr.forEach(item => {
-    const limpio = String(item || '').trim();
-    if (!limpio) return;
-    const key = normKey(limpio);
-    if (!map.has(key)) map.set(key, limpio);
-  });
-  return [...map.values()];
 };
 
 const RAMOS_BASE = dedupeSort([
@@ -316,7 +320,7 @@ try {
       state.colegioDefault = state.colegios[0] || '';
     }
     const savedCursos = Array.isArray(state.cursos) ? state.cursos : [];
-    state.cursos = dedupeKeepOrder([...savedCursos, ...CURSOS]);
+    state.cursos = dedupeSortCursos([...CURSOS, ...savedCursos]);
     state.ramos = dedupeSort([...(Array.isArray(state.ramos) ? state.ramos : []), ...RAMOS_BASE]);
   }
 } catch (e) {}
@@ -348,7 +352,7 @@ const ensureCursoEnLista = nombre => {
   if (!limpio) return;
   const key = normKey(limpio);
   if (!state.cursos.some(c => normKey(c) === key)) {
-    state.cursos.push(limpio);
+    state.cursos = dedupeSortCursos([...state.cursos, limpio]);
   }
 };
 
@@ -1011,7 +1015,7 @@ $('importJsonFile').onchange = async e => {
     const colegios = Array.isArray(parsed.colegios) && parsed.colegios.length
       ? parsed.colegios.map(x => String(x || '').trim()).filter(Boolean)
       : [...COLEGIOS_INICIALES];
-    const cursos = dedupeKeepOrder([...(Array.isArray(parsed.cursos) ? parsed.cursos : []), ...CURSOS]);
+    const cursos = dedupeSortCursos([...CURSOS, ...(Array.isArray(parsed.cursos) ? parsed.cursos : [])]);
     const ramos = dedupeSort([...(Array.isArray(parsed.ramos) ? parsed.ramos : []), ...RAMOS_BASE]);
     state = {
       directora: parsed.directora || { ...DEFAULT_DIR },
