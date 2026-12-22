@@ -46,7 +46,7 @@ th{font-weight:bold;background:rgba(128,128,128,.08)}
 .bar{display:flex;height:28px;background:var(--line);border-radius:4px;overflow:hidden;margin:14px 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:720px){.grid2{grid-template-columns:1fr}}
-.bad,.over{color:var(--bad);font-weight:bold}
+.bad,.exceso{color:var(--bad);font-weight:bold}
 .ok{color:var(--ok);font-weight:bold}
 .muted{color:var(--muted);font-size:.88rem}
 .foto{width:88px;height:88px;object-fit:cover;border-radius:8px;border:2px solid var(--board)}
@@ -240,7 +240,7 @@ function list() {
     return `<button type="button" data-i="${i}" aria-current="${i === sel}">` +
       (f ? `<img src="${f}" alt="">` : '') +
       `<span>${esc(d.n || 'Sin nombre')}</span>` +
-      `<span class="${t > max ? 'over' : ''}">${t}/${max}</span></button>`;
+      `<span class="${t > max ? 'exceso' : ''}" title="Horas lectivas asignadas / máximo según contrato">${t}/${max}</span></button>`;
   }).join('');
 }
 
