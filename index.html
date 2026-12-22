@@ -14,7 +14,7 @@ header h1{margin:0;font-size:1.3rem;margin-right:auto}
 header .sub{font-size:.85rem;color:#c4c8cd}
 #guia{background:#ff7a26;border-color:#ff7a26;color:#1f2328;font-weight:bold}
 main{display:grid;grid-template-columns:1fr;gap:16px;padding:18px;max-width:960px;margin:auto}
-nav{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+nav{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
 #list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 nav button{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-width:180px;flex:1 1 200px;margin-top:0;text-align:left}
 nav p{margin:10px 0 0}
@@ -25,8 +25,15 @@ button:hover{border-color:var(--board)}
 nav button[aria-current=true]{border-color:var(--board);border-left:6px solid var(--board)}
 nav button span:first-of-type{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav img{width:28px;height:28px;object-fit:cover;border-radius:50%;flex-shrink:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;min-width:0;margin-bottom:16px}
-.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:flex-end}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;min-width:0;max-width:100%;overflow-x:hidden;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:flex-end;min-width:0}
+.row>label{min-width:0;max-width:100%}
+.row>label>input,.row>label>select{width:100%;min-width:0}
+.colegio-box{display:flex;flex:1 1 260px;min-width:0;max-width:100%;gap:6px;align-items:flex-end;flex-wrap:wrap}
+.colegio-box>label{flex:1 1 180px;min-width:0}
+.colegio-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.check-inline{display:inline-flex;align-items:center;gap:4px;font-size:.84rem;color:var(--muted);white-space:nowrap;padding:4px 0}
+.check-inline input{width:auto;margin:0}
 label{display:grid;gap:2px;font-size:.9rem}
 label span.req{color:var(--bad)}
 h2{font-size:1.08rem;margin:18px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
@@ -81,7 +88,7 @@ const CURSOS = ["7º Básico A", "7º Básico B", "7º Básico C", "8º Básico 
 const RAMOS = ["Lenguaje", "Matemáticas", "Inglés", "Historia", "Filosofía", "Biología", "Química", "Física", "Artes Visuales", "Educación Tecnológica", "Educación Física", "Religión", "Jefatura", "Electivo 1", "Electivo 2", "Electivo 3", "Artes Musicales"];
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const TIPOS = ["Indefinido", "Honorario", "Contrata", "Reemplazo"];
-const UNIVERSIDADES = ["Universidad Arturo Prat", "Universidad de Tarapacá", "Universidad de Antofagasta", "Universidad de Atacama", "Universidad de La Serena", "Universidad de Valparaíso", "Universidad de Playa Ancha de Ciencias de la Educación", "Universidad de Santiago", "Universidad de Chile", "Universidad Tecnológica Metropolitana", "Universidad Metropolitana de Ciencias de la Educación", "Universidad de Talca", "Universidad del Biobío", "Universidad de La Frontera", "Universidad de Los Lagos", "Universidad de Magallanes", "Universidad Católica del Norte", "Pontificia Universidad Católica de Valparaíso", "Pontificia Universidad Católica de Chile", "Universidad Católica del Maule", "Universidad Católica de la Santísima Concepción", "Universidad Católica de Temuco", "Universidad Alberto Hurtado", "Universidad Cardenal Raúl Silva Henríquez", "Universidad de los Andes", "Universidad Finis Terrae", "Universidad Adventista de Chile", "Universidad de Concepción", "Universidad Federico Santa María", "Universidad Austral", "Universidad Academia de Humanismo Cristiano", "Universidad Adolfo Ibáñez", "Universidad Autónoma de Chile", "Universidad Bernardo O’Higgins", "Universidad Bolivariana", "Universidad Central de Chile", "Universidad Chileno-Británica de Cultura", "Universidad de Aconcagua", "Universidad de Artes, Ciencias y Comunicaciones (Uniacc)", "Universidad de Artes y Ciencias Sociales (Arcis)", "Universidad de Ciencias de la Informática (Ucinf)", "Universidad de las Américas", "Universidad de Rancagua", "Universidad de Viña del Mar", "Universidad del Desarrollo", "Universidad del Mar", "Universidad del Pacífico", "Universidad Diego Portales", "Universidad Gabriela Mistral", "Universidad Iberoamericana de Ciencias y Tecnologías (Unicit)", "Universidad Internacional SEK", "Universidad de la República", "Universidad Marítima de Chile", "Universidad Mayor", "Universidad Miguel de Cervantes", "Universidad Nacional Andrés Bello", "Universidad Pedro de Valdivia", "Universidad Regional San Marcos", "Universidad San Sebastián", "Universidad Santo Tomás", "Universidad Tecnológica de Chile"];
+const COLEGIOS_INICIALES = ["Colegio LPaz", "Otro colegio"];
 const DEFAULT_DIR = {"nombre": "LPaz", "correo": "", "telefono": "WhatsApp +56 9 4152 4196"};
 
 const DETALLE_65 = [
@@ -108,7 +115,7 @@ const demo = [
     titulo: 'Profesor de Matemáticas',
     mencion: '',
     asistente: '',
-    universidad: 'Universidad de La Serena',
+    colegio: 'Colegio LPaz',
     jefatura: '',
     c: 16,
     t: 'Indefinido',
@@ -130,12 +137,24 @@ const demo = [
 ];
 
 const STORE_KEY = 'carga_docente_v5';
-let state = { directora: { ...DEFAULT_DIR }, docentes: demo };
+let state = {
+  directora: { ...DEFAULT_DIR },
+  colegios: [...COLEGIOS_INICIALES],
+  colegioDefault: COLEGIOS_INICIALES[0],
+  docentes: demo
+};
+
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
   if (saved && Array.isArray(saved.docentes)) {
     state = saved;
     if (!state.directora) state.directora = { ...DEFAULT_DIR };
+    if (!Array.isArray(state.colegios) || !state.colegios.length) {
+      state.colegios = [...COLEGIOS_INICIALES];
+    }
+    if (typeof state.colegioDefault !== 'string') {
+      state.colegioDefault = state.colegios[0] || '';
+    }
   }
 } catch (e) {}
 
@@ -152,15 +171,33 @@ const parseMin = t => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
+
+const ensureColegioEnLista = nombre => {
+  const limpio = String(nombre || '').trim();
+  if (!limpio) return;
+  if (!state.colegios.includes(limpio)) {
+    state.colegios.push(limpio);
+  }
+};
+
 const normalizeDoc = d => {
   if (!Array.isArray(d.a)) d.a = [];
   if (!Array.isArray(d.pie)) d.pie = [];
   if (!Array.isArray(d.nl65) || d.nl65.length !== DETALLE_65.length) d.nl65 = DETALLE_65.map((_, i) => (d.nl65 && Number(d.nl65[i])) || 0);
   if (!Array.isArray(d.nl35) || d.nl35.length !== DETALLE_35.length) d.nl35 = DETALLE_35.map((_, i) => (d.nl35 && Number(d.nl35[i])) || 0);
+  if (typeof d.colegio !== 'string' || !d.colegio.trim()) {
+    d.colegio = (typeof d.universidad === 'string' && d.universidad.trim())
+      ? d.universidad.trim()
+      : (state.colegioDefault || '');
+  }
+  delete d.universidad;
+  ensureColegioEnLista(d.colegio);
   d.c = Math.min(44, Math.max(1, parseInt(d.c) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
   return d;
 };
+
+ensureColegioEnLista(state.colegioDefault);
 state.docentes.forEach(normalizeDoc);
 
 let sel = 0;
@@ -210,7 +247,7 @@ function list() {
 function summary() {
   const d = state.docentes[sel];
   if (!d || !$('sum')) return;
-  const row = getRow(d.c); // [c, maxHA, aulaMinRef, recMin, nlMin, nl65Min, nl35Min]
+  const row = getRow(d.c);
   const haReg = sumHA(d);
   const haPie = sumPIE(d);
   const t = haReg + haPie;
@@ -246,15 +283,9 @@ function summary() {
     ${d.x > 0 ? `<p class="muted">Horas adicionales registradas (no lectivas/extra): <b>${d.x}</b>${d.xm ? ' — ' + esc(d.xm) : ''}.</p>` : ''}
   `;
 
-  if ($('nl65sum')) {
-    $('nl65sum').innerHTML = `Total parcial 65%: <b class="${p65 > nl65Ref ? 'bad' : ''}">${hm(p65)}</b> / ${hm(nl65Ref)}`;
-  }
-  if ($('nl35sum')) {
-    $('nl35sum').innerHTML = `Total parcial 35%: <b class="${p35 > nl35Ref ? 'bad' : ''}">${hm(p35)}</b> / ${hm(nl35Ref)}`;
-  }
-  if ($('nltotsum')) {
-    $('nltotsum').innerHTML = `Total asignado no lectivas: <b class="${pTot > nlRefMin ? 'bad' : ''}">${hm(pTot)}</b> / ${hm(nlRefMin)}`;
-  }
+  if ($('nl65sum')) $('nl65sum').innerHTML = `Total parcial 65%: <b class="${p65 > nl65Ref ? 'bad' : ''}">${hm(p65)}</b> / ${hm(nl65Ref)}`;
+  if ($('nl35sum')) $('nl35sum').innerHTML = `Total parcial 35%: <b class="${p35 > nl35Ref ? 'bad' : ''}">${hm(p35)}</b> / ${hm(nl35Ref)}`;
+  if ($('nltotsum')) $('nltotsum').innerHTML = `Total asignado no lectivas: <b class="${pTot > nlRefMin ? 'bad' : ''}">${hm(pTot)}</b> / ${hm(nlRefMin)}`;
 }
 
 function clashes() {
@@ -288,6 +319,7 @@ function render() {
     return;
   }
   const f = safeImg(d.f);
+  const esPredeterminado = Boolean(d.colegio && d.colegio === state.colegioDefault);
   $('ficha').innerHTML = `
     <div class="row">
       ${f ? `<img class="foto" src="${f}" alt="Foto de ${esc(d.n)}">` : ''}
@@ -298,23 +330,31 @@ function render() {
 
     <h2>Datos del docente</h2>
     <div class="row">
-      <label style="flex:2;min-width:220px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
-      <label style="min-width:130px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
-      <label style="min-width:130px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
-      <label style="min-width:180px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
+      <label style="flex:2;min-width:200px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
+      <label style="flex:1;min-width:120px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
+      <label style="flex:1;min-width:120px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
+      <label style="flex:1;min-width:160px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
     </div>
     <div class="row">
-      <label style="flex:1;min-width:180px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
-      <label style="flex:1;min-width:150px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
-      <label style="min-width:150px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
-      <label style="flex:1;min-width:200px">Universidad<select data-k="universidad">${opts(UNIVERSIDADES, d.universidad || '', true)}</select></label>
+      <label style="flex:1;min-width:160px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
+      <label style="flex:1;min-width:140px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
+      <label style="flex:1;min-width:140px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
+      <div class="colegio-box">
+        <label>Colegio<select data-k="colegio">${opts(state.colegios, d.colegio || '', true)}</select></label>
+        <div class="colegio-actions no-print">
+          <label class="check-inline" title="Usar siempre este colegio en nuevos docentes">
+            <input id="colegioSiempre" type="checkbox" ${esPredeterminado ? 'checked' : ''}>Usar siempre
+          </label>
+          <button id="addColegio" type="button">+ Colegio</button>
+        </div>
+      </div>
     </div>
     <div class="row">
-      <label>Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
-      <label>Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
-      <label>Jefatura<select data-k="jefatura">${opts(CURSOS.filter(c => c !== 'Jefatura'), d.jefatura || '', true)}</select></label>
-      <label>Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
-      <label style="flex:1;min-width:180px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
+      <label style="flex:0 1 130px">Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
+      <label style="flex:0 1 150px">Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
+      <label style="flex:0 1 150px">Jefatura<select data-k="jefatura">${opts(CURSOS.filter(c => c !== 'Jefatura'), d.jefatura || '', true)}</select></label>
+      <label style="flex:0 1 130px">Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
+      <label style="flex:1;min-width:160px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
     </div>
 
     <h2>Carga de cursos y asignaturas</h2>
@@ -414,19 +454,22 @@ function render() {
 
 // Eventos de ficha
 $('ficha').addEventListener('input', e => {
-  if (e.target.type === 'file') return;
+  if (e.target.type === 'file' || e.target.id === 'colegioSiempre') return;
   const el = e.target, d = state.docentes[sel];
   if (!d) return;
   const { k, j, f, pie, nl65, nl35 } = el.dataset;
   const raw = el.value.trim();
   if (k) {
     if (k === 'c') {
-      if (raw === '') return; // permite borrar mientras escribe
+      if (raw === '') return;
       d.c = Math.min(44, Math.max(1, parseInt(raw, 10) || 1));
     } else if (k === 'x') {
       d.x = Math.max(0, Number(raw) || 0);
     } else {
       d[k] = el.value;
+      if (k === 'colegio' && $('colegioSiempre')) {
+        $('colegioSiempre').checked = Boolean(el.value && el.value === state.colegioDefault);
+      }
     }
   } else if (j !== undefined) {
     d.a[+j][+f] = f === '2' ? Math.max(0, parseInt(raw, 10) || 0) : el.value;
@@ -450,6 +493,20 @@ $('ficha').addEventListener('click', e => {
   if (!d) return;
   if (b.id === 'print') { armed = false; return print(); }
   if (b.id === 'sinfoto') { delete d.f; armed = false; saveNow(); render(); return; }
+  if (b.id === 'addColegio') {
+    const nombre = prompt('Nombre del nuevo colegio:');
+    if (nombre === null) return;
+    const limpio = nombre.trim();
+    if (!limpio) return;
+    ensureColegioEnLista(limpio);
+    d.colegio = limpio;
+    if (confirm(`¿Dejar "${limpio}" seleccionado siempre para futuros docentes?`)) {
+      state.colegioDefault = limpio;
+    }
+    saveNow();
+    render();
+    return;
+  }
   if (b.id === 'row') d.a.push([CURSOS[0], RAMOS[0], 2]);
   else if (b.id === 'addpie') d.pie.push([CURSOS[0], RAMOS[0], 1, DIAS[0], '08:00', '08:45']);
   else if (b.dataset.del !== undefined) d.a.splice(+b.dataset.del, 1);
@@ -466,9 +523,14 @@ $('ficha').addEventListener('click', e => {
 });
 
 $('ficha').addEventListener('change', async e => {
-  if (e.target.id !== 'foto' || !e.target.files[0]) return;
   const d = state.docentes[sel];
   if (!d) return;
+  if (e.target.id === 'colegioSiempre') {
+    state.colegioDefault = e.target.checked ? (d.colegio || '') : '';
+    saveNow();
+    return;
+  }
+  if (e.target.id !== 'foto' || !e.target.files[0]) return;
   try {
     const img = await createImageBitmap(e.target.files[0]);
     const m = Math.min(img.width, img.height);
@@ -493,7 +555,15 @@ $('list').onclick = e => {
 };
 $('q').oninput = list;
 $('add').onclick = () => {
-  const nd = normalizeDoc({ n: 'Nuevo docente', c: 44, t: TIPOS[0], a: [], x: 0, pie: [] });
+  const nd = normalizeDoc({
+    n: 'Nuevo docente',
+    colegio: state.colegioDefault || state.colegios[0] || '',
+    c: 44,
+    t: TIPOS[0],
+    a: [],
+    x: 0,
+    pie: []
+  });
   sel = state.docentes.push(nd) - 1;
   $('q').value = '';
   armed = false;
@@ -517,8 +587,17 @@ $('importJsonFile').onchange = async e => {
   try {
     const parsed = JSON.parse(await file.text());
     if (!parsed || !Array.isArray(parsed.docentes)) throw new Error('Formato inválido');
-    parsed.docentes.forEach(normalizeDoc);
-    state = { directora: parsed.directora || { ...DEFAULT_DIR }, docentes: parsed.docentes };
+    const colegios = Array.isArray(parsed.colegios) && parsed.colegios.length
+      ? parsed.colegios.map(x => String(x || '').trim()).filter(Boolean)
+      : [...COLEGIOS_INICIALES];
+    state = {
+      directora: parsed.directora || { ...DEFAULT_DIR },
+      colegios,
+      colegioDefault: typeof parsed.colegioDefault === 'string' ? parsed.colegioDefault : (colegios[0] || ''),
+      docentes: parsed.docentes
+    };
+    ensureColegioEnLista(state.colegioDefault);
+    state.docentes.forEach(normalizeDoc);
     sel = 0;
     armed = false;
     saveNow();
@@ -532,9 +611,10 @@ $('importJsonFile').onchange = async e => {
 // Guía interactiva
 const PASOS = [
   ['#q', 'Busca rápidamente a un docente por nombre o RUT en la lista.'],
-  ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha.'],
+  ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha con el colegio predeterminado.'],
   ['#foto', 'Opcional: sube una foto del docente (se recorta y guarda automáticamente en el navegador).'],
-  ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y universidad.'],
+  ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y colegio.'],
+  ['#addColegio', 'Usa «Usar siempre» para fijar el colegio por defecto o «+ Colegio» para agregar otro colegio.'],
   ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
   ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); las cronológicas se calculan solas.'],
   ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
