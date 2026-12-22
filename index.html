@@ -528,14 +528,19 @@ $('importJsonFile').onchange = async e => {
 
 // Guía interactiva
 const PASOS = [
+  ['#q', 'Busca rápidamente a un docente por nombre o RUT en la lista.'],
   ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha.'],
-  ['[data-k="n"]', 'Ingresa el nombre completo y luego el RUT del docente.'],
-  ['[data-k="c"]', 'Define las horas de contrato (1 a 44): la tabla calcula el máximo legal, recreo y no lectivas automáticamente.'],
-  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min).'],
-  ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes.'],
+  ['#foto', 'Opcional: sube una foto del docente (se recorta y guarda automáticamente en el navegador).'],
+  ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y universidad.'],
+  ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
+  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); las cronológicas se calculan solas.'],
+  ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
+  ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
-  ['#exportJson', 'Exporta un respaldo en JSON cuando necesites guardar o compartir los datos.'],
-  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia.']
+  ['#exportJson', 'Exporta un respaldo en JSON para guardar o compartir toda la base de docentes.'],
+  ['#importJsonBtn', 'Importa un archivo JSON previo para recuperar o cargar datos en otro equipo.'],
+  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia sin botones ni barra lateral.'],
+  ['#rm', 'Elimina la ficha actual si ya no la necesitas; aparecerá una confirmación que permite cancelar.']
 ];
 let paso = -1;
 const tip = document.body.appendChild(document.createElement('div'));
