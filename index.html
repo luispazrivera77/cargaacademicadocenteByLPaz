@@ -68,9 +68,9 @@ summary{cursor:pointer;color:var(--muted)}
     <div id="list"></div>
     <p><button id="add" type="button" style="width:100%">+ Agregar docente</button></p>
     <details class="no-print">
-      <summary>Datos Dirección</summary>
+      <summary>Datos de contacto</summary>
       <div class="row" style="margin-top:8px;display:grid">
-        <label>Director(a)<input id="dirNombre" placeholder="Ej.: María González Pérez"></label>
+        <label>Nombre / Contacto<input id="dirNombre" placeholder="Ej.: LPaz"></label>
         <label>Correo<input id="dirCorreo" type="email" placeholder="Ej.: direccion@colegio.cl"></label>
         <label>Teléfono<input id="dirTel" type="tel" placeholder="Ej.: +56 9 1234 5678"></label>
       </div>
@@ -87,7 +87,7 @@ const RAMOS = ["Lenguaje", "Matemáticas", "Inglés", "Historia", "Filosofía", 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const TIPOS = ["Indefinido", "Honorario", "Contrata", "Reemplazo"];
 const UNIVERSIDADES = ["Universidad Arturo Prat", "Universidad de Tarapacá", "Universidad de Antofagasta", "Universidad de Atacama", "Universidad de La Serena", "Universidad de Valparaíso", "Universidad de Playa Ancha de Ciencias de la Educación", "Universidad de Santiago", "Universidad de Chile", "Universidad Tecnológica Metropolitana", "Universidad Metropolitana de Ciencias de la Educación", "Universidad de Talca", "Universidad del Biobío", "Universidad de La Frontera", "Universidad de Los Lagos", "Universidad de Magallanes", "Universidad Católica del Norte", "Pontificia Universidad Católica de Valparaíso", "Pontificia Universidad Católica de Chile", "Universidad Católica del Maule", "Universidad Católica de la Santísima Concepción", "Universidad Católica de Temuco", "Universidad Alberto Hurtado", "Universidad Cardenal Raúl Silva Henríquez", "Universidad de los Andes", "Universidad Finis Terrae", "Universidad Adventista de Chile", "Universidad de Concepción", "Universidad Federico Santa María", "Universidad Austral", "Universidad Academia de Humanismo Cristiano", "Universidad Adolfo Ibáñez", "Universidad Autónoma de Chile", "Universidad Bernardo O’Higgins", "Universidad Bolivariana", "Universidad Central de Chile", "Universidad Chileno-Británica de Cultura", "Universidad de Aconcagua", "Universidad de Artes, Ciencias y Comunicaciones (Uniacc)", "Universidad de Artes y Ciencias Sociales (Arcis)", "Universidad de Ciencias de la Informática (Ucinf)", "Universidad de las Américas", "Universidad de Rancagua", "Universidad de Viña del Mar", "Universidad del Desarrollo", "Universidad del Mar", "Universidad del Pacífico", "Universidad Diego Portales", "Universidad Gabriela Mistral", "Universidad Iberoamericana de Ciencias y Tecnologías (Unicit)", "Universidad Internacional SEK", "Universidad de la República", "Universidad Marítima de Chile", "Universidad Mayor", "Universidad Miguel de Cervantes", "Universidad Nacional Andrés Bello", "Universidad Pedro de Valdivia", "Universidad Regional San Marcos", "Universidad San Sebastián", "Universidad Santo Tomás", "Universidad Tecnológica de Chile"];
-const DEFAULT_DIR = {"nombre": "Luisa Cuello Y.", "correo": "direccion@colgami.cl", "telefono": ""};
+const DEFAULT_DIR = {"nombre": "LPaz", "correo": "", "telefono": "WhatsApp +56 9 4152 4196"};
 
 const DETALLE_65 = [
   'Consejo de Profesores',
@@ -134,7 +134,7 @@ const demo = [
   }
 ];
 
-const STORE_KEY = 'carga_docente_v2';
+const STORE_KEY = 'carga_docente_v4';
 let state = { directora: { ...DEFAULT_DIR }, docentes: demo };
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -199,7 +199,7 @@ const pieMin = d => d.pie.reduce((s, r) => {
 
 function renderHeaderDir() {
   const dir = state.directora;
-  $('dirInfo').textContent = [dir.nombre && 'Dir.: ' + dir.nombre, dir.correo, dir.telefono].filter(Boolean).join(' · ');
+  $('dirInfo').textContent = [dir.nombre, dir.correo, dir.telefono].filter(Boolean).join(' · ');
   $('dirNombre').value = dir.nombre || '';
   $('dirCorreo').value = dir.correo || '';
   $('dirTel').value = dir.telefono || '';
@@ -506,7 +506,7 @@ $('ficha').addEventListener('change', async e => {
     state.directora.correo = $('dirCorreo').value;
     state.directora.telefono = $('dirTel').value;
     save();
-    $('dirInfo').textContent = [state.directora.nombre && 'Dir.: ' + state.directora.nombre, state.directora.correo, state.directora.telefono].filter(Boolean).join(' · ');
+    $('dirInfo').textContent = [state.directora.nombre, state.directora.correo, state.directora.telefono].filter(Boolean).join(' · ');
   });
 });
 
