@@ -178,6 +178,30 @@ const CURSOS = [...CURSOS_BASICA, ...CURSOS_MEDIA, "Jefatura"];
 const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const BASE_CURSOS_KEYS = new Set(CURSOS.map(normKey));
 
+const PALABRAS_MINUSCULAS = new Set([
+  'a', 'ante', 'bajo', 'con', 'contra', 'de', 'del', 'desde', 'e', 'el',
+  'en', 'entre', 'hacia', 'hasta', 'la', 'las', 'los', 'o', 'para', 'por',
+  'segun', 'sin', 'sobre', 'tras', 'u', 'un', 'una', 'unas', 'unos', 'y'
+]);
+const SIGLAS_RAMOS = new Map([
+  ['pie', 'PIE'],
+  ['cpt', 'CPT'],
+  ['pma', 'PMA'],
+  ['3d', '3D']
+]);
+
+const formatRamoTitle = s => {
+  const limpio = String(s || '').trim().replace(/\s+/g, ' ');
+  if (!limpio) return '';
+  const words = limpio.split(' ');
+  return words.map((w, idx) => {
+    const key = normKey(w);
+    if (SIGLAS_RAMOS.has(key)) return SIGLAS_RAMOS.get(key);
+    if (idx > 0 && PALABRAS_MINUSCULAS.has(key)) return w.toLowerCase();
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  }).join(' ');
+};
+
 const cursoRank = nombre => {
   const k = normKey(nombre);
   const idx = CURSOS.findIndex(c => normKey(c) === k);
@@ -202,7 +226,7 @@ const dedupeSortCursos = arr => {
 const dedupeSort = arr => {
   const map = new Map();
   arr.forEach(item => {
-    const limpio = String(item || '').trim();
+    const limpio = formatRamoTitle(item);
     if (!limpio) return;
     const key = normKey(limpio);
     if (!map.has(key)) map.set(key, limpio);
@@ -283,13 +307,13 @@ const demo = [
     c: 16,
     t: 'Indefinido',
     a: [
-      ['1º Medio B', 'Educación Física', 2],
-      ['1º Medio C', 'Educación Física', 2],
-      ['3º Medio A', 'Educación Física', 2],
-      ['3º Medio B', 'Educación Física', 2],
-      ['3º Medio C', 'Educación Física', 2],
-      ['4º Medio A', 'Educación Física', 2],
-      ['4º Medio B', 'Educación Física', 2]
+      ['1º Medio B', 'Educación física', 2],
+      ['1º Medio C', 'Educación física', 2],
+      ['3º Medio A', 'Educación física', 2],
+      ['3º Medio B', 'Educación física', 2],
+      ['3º Medio C', 'Educación física', 2],
+      ['4º Medio A', 'Educación física', 2],
+      ['4º Medio B', 'Educación física', 2]
     ],
     x: 0,
     xm: '',
@@ -358,7 +382,7 @@ const ensureCursoEnLista = nombre => {
 };
 
 const ensureRamoEnLista = nombre => {
-  const limpio = String(nombre || '').trim();
+  const limpio = formatRamoTitle(nombre);
   if (!limpio) return;
   const key = normKey(limpio);
   if (!state.ramos.some(r => normKey(r) === key)) {
@@ -381,11 +405,17 @@ const normalizeDoc = d => {
   if (d.jefatura) ensureCursoEnLista(d.jefatura);
   d.a.forEach(r => {
     if (r && r[0]) ensureCursoEnLista(r[0]);
-    if (r && r[1]) ensureRamoEnLista(r[1]);
+    if (r && r[1]) {
+      r[1] = formatRamoTitle(r[1]);
+      ensureRamoEnLista(r[1]);
+    }
   });
   d.pie.forEach(r => {
     if (r && r[0]) ensureCursoEnLista(r[0]);
-    if (r && r[1]) ensureRamoEnLista(r[1]);
+    if (r && r[1]) {
+      r[1] = formatRamoTitle(r[1]);
+      ensureRamoEnLista(r[1]);
+    }
   });
   d.c = Math.min(44, Math.max(1, parseInt(d.c) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
@@ -441,7 +471,8 @@ function openRamoMenu(input, showAll = false) {
   const items = q ? state.ramos.filter(r => normKey(r).includes(q)) : state.ramos;
   activeRamoIdx = items.length ? 0 : -1;
   if (!items.length) {
-    ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. Al salir se agregará "${esc(input.value.trim())}".</div>`;
+    const sug = formatRamoTitle(input.value);
+    ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. Al salir se agregará "${esc(sug)}".</div>`;
   } else {
     ramoMenu.innerHTML = items.map((r, idx) =>
       `<button type="button" role="option" data-ramo="${esc(r)}" class="${idx === activeRamoIdx ? 'active' : ''}">${esc(r)}</button>`
@@ -460,7 +491,7 @@ function closeRamoMenu() {
 function selectRamoValue(val) {
   if (!activeRamoInput) return;
   const input = activeRamoInput;
-  input.value = val;
+  input.value = formatRamoTitle(val);
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
   closeRamoMenu();
@@ -910,7 +941,11 @@ $('ficha').addEventListener('change', e => {
     return;
   }
   if (el.dataset.f === '1' && el.value.trim()) {
-    ensureRamoEnLista(el.value);
+    const limpio = formatRamoTitle(el.value);
+    el.value = limpio;
+    if (el.dataset.j !== undefined) d.a[+el.dataset.j][1] = limpio;
+    else if (el.dataset.pie !== undefined) d.pie[+el.dataset.pie][1] = limpio;
+    ensureRamoEnLista(limpio);
     saveNow();
   }
 });
