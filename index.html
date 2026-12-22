@@ -52,6 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}
 th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-weight:bold;background:rgba(128,128,128,.08)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
+.ramo-input{width:100%;min-width:180px}
 .bar{display:flex;height:24px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .bad,.exceso{color:var(--bad);font-weight:bold}
@@ -96,6 +97,7 @@ summary{cursor:pointer;color:var(--muted)}
   .kpi div{padding:7px 8px}
   .kpi strong{font-size:.95rem}
   th,td{padding:5px;font-size:.84rem}
+  .ramo-input{min-width:150px}
   .actions button{flex:1 1 auto}
 }
 @media print{nav,header,button,.no-print,#tip{display:none!important}main{display:block;padding:0}.card{border:none;padding:0}.top-grid{display:block}}
@@ -125,12 +127,63 @@ summary{cursor:pointer;color:var(--muted)}
     <div id="ficha"></div>
   </section>
 </main>
+<datalist id="ramos-list"></datalist>
 <script>
 // Tabla oficial ResumenHoras del Excel (1..44 horas de contrato):
 // [horasContrato, maxLectivasHA, aulaMin, recreoMin, noLectivasMin, nl65Min, nl35Min]
 const RESUMEN = [[1, 1, 45, 4, 11, 7, 4], [2, 2, 90, 8, 22, 14, 8], [3, 3, 135, 12, 33, 21, 12], [4, 3, 135, 16, 89, 58, 31], [5, 4, 180, 20, 100, 65, 35], [6, 5, 225, 25, 110, 72, 38], [7, 6, 270, 29, 121, 79, 42], [8, 7, 315, 33, 132, 86, 46], [9, 8, 360, 37, 143, 93, 50], [10, 9, 405, 41, 154, 100, 54], [11, 10, 450, 45, 165, 107, 58], [12, 10, 450, 49, 221, 144, 77], [13, 11, 495, 53, 232, 151, 81], [14, 12, 540, 57, 243, 158, 85], [15, 13, 585, 61, 254, 165, 89], [16, 14, 630, 65, 265, 172, 93], [17, 15, 675, 70, 275, 179, 96], [18, 16, 720, 74, 286, 186, 100], [19, 16, 720, 78, 342, 222, 120], [20, 17, 765, 82, 353, 229, 124], [21, 18, 810, 86, 364, 237, 127], [22, 19, 855, 90, 375, 244, 131], [23, 20, 900, 94, 386, 251, 135], [24, 21, 945, 98, 397, 258, 139], [25, 22, 990, 102, 408, 265, 143], [26, 22, 990, 106, 464, 302, 162], [27, 23, 1035, 110, 475, 309, 166], [28, 24, 1080, 115, 485, 315, 170], [29, 25, 1125, 119, 496, 322, 174], [30, 26, 1170, 123, 507, 330, 177], [31, 27, 1215, 127, 518, 337, 181], [32, 28, 1260, 131, 529, 344, 185], [33, 29, 1305, 135, 540, 351, 189], [34, 29, 1305, 139, 596, 387, 209], [35, 30, 1350, 143, 607, 395, 212], [36, 31, 1395, 147, 618, 402, 216], [37, 32, 1440, 151, 629, 409, 220], [38, 33, 1485, 155, 640, 416, 224], [39, 34, 1530, 160, 650, 422, 228], [40, 35, 1575, 164, 661, 430, 231], [41, 35, 1575, 168, 717, 466, 251], [42, 36, 1620, 172, 728, 473, 255], [43, 37, 1665, 176, 739, 480, 259], [44, 38, 1710, 180, 750, 488, 262]];
 const CURSOS = ["7º Básico A", "7º Básico B", "7º Básico C", "8º Básico A", "8º Básico B", "8º Básico C", "1º Medio A", "1º Medio B", "1º Medio C", "2º Medio A", "2º Medio B", "2º Medio C", "3º Medio A", "3º Medio B", "3º Medio C", "4º Medio A", "4º Medio B", "Jefatura"];
-const RAMOS = ["Lenguaje", "Matemáticas", "Inglés", "Historia", "Filosofía", "Biología", "Química", "Física", "Artes Visuales", "Educación Tecnológica", "Educación Física", "Religión", "Jefatura", "Electivo 1", "Electivo 2", "Electivo 3", "Artes Musicales"];
+
+const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const dedupeSort = arr => {
+  const map = new Map();
+  arr.forEach(item => {
+    const limpio = String(item || '').trim();
+    if (!limpio) return;
+    const key = normKey(limpio);
+    if (!map.has(key)) map.set(key, limpio);
+  });
+  return [...map.values()].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+};
+
+const RAMOS_BASE = dedupeSort([
+  "Lenguaje",
+  "Matemáticas",
+  "Inglés",
+  "Historia",
+  "Filosofía",
+  "Biología",
+  "Química",
+  "Física",
+  "Artes Visuales",
+  "Educación Tecnológica",
+  "Educación Física",
+  "Religión",
+  "Jefatura",
+  "Electivo 1",
+  "Electivo 2",
+  "Electivo 3",
+  "Artes Musicales",
+  // Nuevas asignaturas incorporadas:
+  "Ciencias de la salud",
+  "Economía y sociedad",
+  "Física",
+  "Participación y argumentación en democracia",
+  "Probabilidades y estadística descriptiva",
+  "Límites, derivadas e integrales",
+  "Comprensión histórica del presente",
+  "Pensamiento computacional y programación",
+  "Seminario de filosofía",
+  "Taller de literatura",
+  "Biología de los ecosistemas",
+  "Biología celular y molecular",
+  "Geografía, territorio y desafíos socioambientales",
+  "Geometría 3D",
+  "Filosofía política",
+  "Lectura y escritura especializada",
+  "Química"
+]);
+
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const TIPOS = ["Indefinido", "Honorario", "Contrata", "Reemplazo"];
 const COLEGIOS_INICIALES = ["Colegio LPaz", "Otro colegio"];
@@ -187,6 +240,7 @@ let state = {
   colegios: [...COLEGIOS_INICIALES],
   colegioDefault: COLEGIOS_INICIALES[0],
   cursos: [...CURSOS],
+  ramos: [...RAMOS_BASE],
   docentes: demo
 };
 
@@ -204,6 +258,7 @@ try {
     if (!Array.isArray(state.cursos) || !state.cursos.length) {
       state.cursos = [...CURSOS];
     }
+    state.ramos = dedupeSort([...(Array.isArray(state.ramos) ? state.ramos : []), ...RAMOS_BASE]);
   }
 } catch (e) {}
 
@@ -219,6 +274,12 @@ const parseMin = t => {
   if (!t || typeof t !== 'string' || !/^\d{2}:\d{2}$/.test(t)) return null;
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
+};
+
+const syncRamosDatalist = () => {
+  const dl = $('ramos-list');
+  if (!dl) return;
+  dl.innerHTML = state.ramos.map(r => `<option value="${esc(r)}"></option>`).join('');
 };
 
 const ensureColegioEnLista = nombre => {
@@ -237,6 +298,16 @@ const ensureCursoEnLista = nombre => {
   }
 };
 
+const ensureRamoEnLista = nombre => {
+  const limpio = String(nombre || '').trim();
+  if (!limpio) return;
+  const key = normKey(limpio);
+  if (!state.ramos.some(r => normKey(r) === key)) {
+    state.ramos = dedupeSort([...state.ramos, limpio]);
+    syncRamosDatalist();
+  }
+};
+
 const normalizeDoc = d => {
   if (!Array.isArray(d.a)) d.a = [];
   if (!Array.isArray(d.pie)) d.pie = [];
@@ -250,8 +321,14 @@ const normalizeDoc = d => {
   delete d.universidad;
   ensureColegioEnLista(d.colegio);
   if (d.jefatura) ensureCursoEnLista(d.jefatura);
-  d.a.forEach(r => { if (r && r[0]) ensureCursoEnLista(r[0]); });
-  d.pie.forEach(r => { if (r && r[0]) ensureCursoEnLista(r[0]); });
+  d.a.forEach(r => {
+    if (r && r[0]) ensureCursoEnLista(r[0]);
+    if (r && r[1]) ensureRamoEnLista(r[1]);
+  });
+  d.pie.forEach(r => {
+    if (r && r[0]) ensureCursoEnLista(r[0]);
+    if (r && r[1]) ensureRamoEnLista(r[1]);
+  });
   d.c = Math.min(44, Math.max(1, parseInt(d.c) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
   return d;
@@ -259,6 +336,7 @@ const normalizeDoc = d => {
 
 ensureColegioEnLista(state.colegioDefault);
 state.docentes.forEach(normalizeDoc);
+syncRamosDatalist();
 
 let sel = 0;
 let armed = false;
@@ -372,6 +450,7 @@ function clashes() {
 }
 
 function render() {
+  syncRamosDatalist();
   list();
   const d = state.docentes[sel];
   if (!d) {
@@ -430,7 +509,7 @@ function render() {
             <tr>
               <td>${j + 1}</td>
               <td><select data-j="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td><select data-j="${j}" data-f="1">${opts(RAMOS, r[1])}</select></td>
+              <td><input class="ramo-input" list="ramos-list" data-j="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona..."></td>
               <td class="num"><input type="number" min="0" max="44" data-j="${j}" data-f="2" value="${r[2]}" aria-label="Horas" style="width:68px"></td>
               <td class="num">${hm((Number(r[2]) || 0) * 45)}</td>
               <td class="no-print"><button type="button" data-del="${j}">Quitar</button></td>
@@ -452,7 +531,7 @@ function render() {
           ${d.pie.map((r, j) => `
             <tr>
               <td><select data-pie="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td><select data-pie="${j}" data-f="1">${opts(RAMOS, r[1])}</select></td>
+              <td><input class="ramo-input" list="ramos-list" data-pie="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona..."></td>
               <td class="num"><input type="number" min="0" max="44" data-pie="${j}" data-f="2" value="${r[2]}" style="width:64px"></td>
               <td><select data-pie="${j}" data-f="3">${opts(DIAS, r[3])}</select></td>
               <td><input type="time" data-pie="${j}" data-f="4" value="${esc(r[4])}"></td>
@@ -571,17 +650,39 @@ $('ficha').addEventListener('input', e => {
     }
   } else if (j !== undefined) {
     d.a[+j][+f] = f === '2' ? Math.max(0, parseInt(raw, 10) || 0) : el.value;
+    if (f === '2') {
+      const cell = el.closest('tr')?.cells[4];
+      if (cell) cell.textContent = hm(d.a[+j][2] * 45);
+    }
   } else if (pie !== undefined) {
     d.pie[+pie][+f] = f === '2' ? Math.max(0, parseInt(raw, 10) || 0) : el.value;
   } else if (nl65 !== undefined) {
     d.nl65[+nl65] = Math.max(0, parseInt(raw, 10) || 0);
+    const cell = el.closest('tr')?.cells[2];
+    if (cell) cell.textContent = hm(d.nl65[+nl65]);
   } else if (nl35 !== undefined) {
     d.nl35[+nl35] = Math.max(0, parseInt(raw, 10) || 0);
+    const cell = el.closest('tr')?.cells[2];
+    if (cell) cell.textContent = hm(d.nl35[+nl35]);
   }
   save();
   list();
   summary();
   clashes();
+});
+
+$('ficha').addEventListener('change', e => {
+  const el = e.target, d = state.docentes[sel];
+  if (!d) return;
+  if (el.id === 'colegioSiempre') {
+    state.colegioDefault = el.checked ? (d.colegio || '') : '';
+    saveNow();
+    return;
+  }
+  if (el.dataset.f === '1' && el.value.trim()) {
+    ensureRamoEnLista(el.value);
+    saveNow();
+  }
 });
 
 $('ficha').addEventListener('click', e => {
@@ -611,13 +712,13 @@ $('ficha').addEventListener('click', e => {
     if (!limpio) return;
     ensureCursoEnLista(limpio);
     if (d.a.length) d.a[d.a.length - 1][0] = limpio;
-    else d.a.push([limpio, RAMOS[0], 2]);
+    else d.a.push([limpio, state.ramos[0] || RAMOS_BASE[0], 2]);
     saveNow();
     render();
     return;
   }
-  if (b.id === 'row') d.a.push([state.cursos[0] || CURSOS[0], RAMOS[0], 2]);
-  else if (b.id === 'addpie') d.pie.push([state.cursos[0] || CURSOS[0], RAMOS[0], 1, DIAS[0], '08:00', '08:45']);
+  if (b.id === 'row') d.a.push([state.cursos[0] || CURSOS[0], state.ramos[0] || RAMOS_BASE[0], 2]);
+  else if (b.id === 'addpie') d.pie.push([state.cursos[0] || CURSOS[0], state.ramos[0] || RAMOS_BASE[0], 1, DIAS[0], '08:00', '08:45']);
   else if (b.dataset.del !== undefined) d.a.splice(+b.dataset.del, 1);
   else if (b.dataset.delpie !== undefined) d.pie.splice(+b.dataset.delpie, 1);
   else if (b.id === 'rm') {
@@ -629,15 +730,6 @@ $('ficha').addEventListener('click', e => {
   armed = false;
   saveNow();
   render();
-});
-
-$('ficha').addEventListener('change', e => {
-  const d = state.docentes[sel];
-  if (!d) return;
-  if (e.target.id === 'colegioSiempre') {
-    state.colegioDefault = e.target.checked ? (d.colegio || '') : '';
-    saveNow();
-  }
 });
 
 // Navegación
@@ -685,11 +777,13 @@ $('importJsonFile').onchange = async e => {
     const cursos = Array.isArray(parsed.cursos) && parsed.cursos.length
       ? parsed.cursos.map(x => String(x || '').trim()).filter(Boolean)
       : [...CURSOS];
+    const ramos = dedupeSort([...(Array.isArray(parsed.ramos) ? parsed.ramos : []), ...RAMOS_BASE]);
     state = {
       directora: parsed.directora || { ...DEFAULT_DIR },
       colegios,
       colegioDefault: typeof parsed.colegioDefault === 'string' ? parsed.colegioDefault : (colegios[0] || ''),
       cursos,
+      ramos,
       docentes: parsed.docentes
     };
     ensureColegioEnLista(state.colegioDefault);
@@ -712,7 +806,7 @@ const PASOS = [
   ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y colegio.'],
   ['#addColegio', 'Usa «Usar siempre» para fijar el colegio por defecto o «+ Colegio» para agregar otro colegio.'],
   ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
-  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); las cronológicas se calculan solas.'],
+  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); en «Asignatura» puedes elegir de la lista o escribir para filtrar.'],
   ['#addCurso', 'Usa «+ Curso» para incluir cursos o talleres que no estén en la lista base y guardarlos.'],
   ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
   ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
