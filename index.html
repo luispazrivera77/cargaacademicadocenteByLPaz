@@ -52,7 +52,14 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}
 th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-weight:bold;background:rgba(128,128,128,.08)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.ramo-input{width:100%;min-width:180px}
+.ramo-input{width:100%;min-width:180px;padding-right:26px}
+.ramo-combo{position:relative;min-width:180px}
+.ramo-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:transparent;padding:2px 6px;min-height:auto;color:var(--muted);font-size:.85rem}
+.ramo-toggle:hover{color:var(--board)}
+#ramoMenu{position:fixed;z-index:40;max-height:220px;overflow-y:auto;background:var(--card);border:1px solid var(--board);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:4px}
+#ramoMenu button{display:block;width:100%;text-align:left;border:none;border-radius:4px;padding:7px 10px;background:transparent;color:var(--ink)}
+#ramoMenu button:hover,#ramoMenu button.active{background:rgba(232,89,12,.14);color:var(--ink)}
+#ramoMenu .ramo-empty{padding:8px 10px;color:var(--muted);font-size:.86rem}
 .bar{display:flex;height:24px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .bad,.exceso{color:var(--bad);font-weight:bold}
@@ -69,6 +76,16 @@ summary{cursor:pointer;color:var(--muted)}
 #tip{position:absolute;z-index:20;width:min(276px,calc(100vw - 16px));background:#22262b;color:#fff;border:3px solid #ff7a26;box-shadow:0 8px 24px #0006;border-radius:10px;padding:12px}
 #tip button{margin:8px 6px 0 0;background:#fff;color:#1f2328;border-color:#fff}
 .mark{outline:3px solid var(--board);outline-offset:2px}
+
+.modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop[hidden]{display:none}
+.modal-box{width:min(460px,100%);max-height:85vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--board);border-radius:8px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.modal-head h3{margin:0;font-size:1.05rem}
+.cursos-list{overflow-y:auto;display:grid;gap:6px;margin:8px 0}
+.curso-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:rgba(128,128,128,.04)}
+.curso-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curso-item button{padding:3px 8px;min-height:30px;font-size:.82rem}
 
 @media(max-width:720px){
   header{padding:10px 12px;gap:8px}
@@ -97,10 +114,10 @@ summary{cursor:pointer;color:var(--muted)}
   .kpi div{padding:7px 8px}
   .kpi strong{font-size:.95rem}
   th,td{padding:5px;font-size:.84rem}
-  .ramo-input{min-width:150px}
+  .ramo-input,.ramo-combo{min-width:160px}
   .actions button{flex:1 1 auto}
 }
-@media print{nav,header,button,.no-print,#tip{display:none!important}main{display:block;padding:0}.card{border:none;padding:0}.top-grid{display:block}}
+@media print{nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop{display:none!important}main{display:block;padding:0}.card{border:none;padding:0}.top-grid{display:block}}
 </style>
 </head>
 <body>
@@ -127,14 +144,47 @@ summary{cursor:pointer;color:var(--muted)}
     <div id="ficha"></div>
   </section>
 </main>
-<datalist id="ramos-list"></datalist>
+
+<div id="ramoMenu" role="listbox" hidden></div>
+
+<div id="cursosModal" class="modal-backdrop" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cursosModalTitle">
+    <div class="modal-head">
+      <h3 id="cursosModalTitle">Gestionar cursos</h3>
+      <button id="cerrarCursosModal" type="button">Cerrar</button>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <input id="nuevoCursoInput" type="text" placeholder="Ej.: Taller Robótica, 5º Básico D" style="flex:1;min-width:0">
+      <button id="guardarNuevoCurso" type="button">+ Agregar</button>
+    </div>
+    <p class="muted" style="margin:2px 0 6px">Usa ↑ / ↓ para reordenar. Puedes eliminar cursos personalizados.</p>
+    <div id="cursosModalList" class="cursos-list"></div>
+  </div>
+</div>
+
 <script>
 // Tabla oficial ResumenHoras del Excel (1..44 horas de contrato):
 // [horasContrato, maxLectivasHA, aulaMin, recreoMin, noLectivasMin, nl65Min, nl35Min]
 const RESUMEN = [[1, 1, 45, 4, 11, 7, 4], [2, 2, 90, 8, 22, 14, 8], [3, 3, 135, 12, 33, 21, 12], [4, 3, 135, 16, 89, 58, 31], [5, 4, 180, 20, 100, 65, 35], [6, 5, 225, 25, 110, 72, 38], [7, 6, 270, 29, 121, 79, 42], [8, 7, 315, 33, 132, 86, 46], [9, 8, 360, 37, 143, 93, 50], [10, 9, 405, 41, 154, 100, 54], [11, 10, 450, 45, 165, 107, 58], [12, 10, 450, 49, 221, 144, 77], [13, 11, 495, 53, 232, 151, 81], [14, 12, 540, 57, 243, 158, 85], [15, 13, 585, 61, 254, 165, 89], [16, 14, 630, 65, 265, 172, 93], [17, 15, 675, 70, 275, 179, 96], [18, 16, 720, 74, 286, 186, 100], [19, 16, 720, 78, 342, 222, 120], [20, 17, 765, 82, 353, 229, 124], [21, 18, 810, 86, 364, 237, 127], [22, 19, 855, 90, 375, 244, 131], [23, 20, 900, 94, 386, 251, 135], [24, 21, 945, 98, 397, 258, 139], [25, 22, 990, 102, 408, 265, 143], [26, 22, 990, 106, 464, 302, 162], [27, 23, 1035, 110, 475, 309, 166], [28, 24, 1080, 115, 485, 315, 170], [29, 25, 1125, 119, 496, 322, 174], [30, 26, 1170, 123, 507, 330, 177], [31, 27, 1215, 127, 518, 337, 181], [32, 28, 1260, 131, 529, 344, 185], [33, 29, 1305, 135, 540, 351, 189], [34, 29, 1305, 139, 596, 387, 209], [35, 30, 1350, 143, 607, 395, 212], [36, 31, 1395, 147, 618, 402, 216], [37, 32, 1440, 151, 629, 409, 220], [38, 33, 1485, 155, 640, 416, 224], [39, 34, 1530, 160, 650, 422, 228], [40, 35, 1575, 164, 661, 430, 231], [41, 35, 1575, 168, 717, 466, 251], [42, 36, 1620, 172, 728, 473, 255], [43, 37, 1665, 176, 739, 480, 259], [44, 38, 1710, 180, 750, 488, 262]];
-const CURSOS = ["7º Básico A", "7º Básico B", "7º Básico C", "8º Básico A", "8º Básico B", "8º Básico C", "1º Medio A", "1º Medio B", "1º Medio C", "2º Medio A", "2º Medio B", "2º Medio C", "3º Medio A", "3º Medio B", "3º Medio C", "4º Medio A", "4º Medio B", "Jefatura"];
+const CURSOS = [
+  "1º Básico A", "1º Básico B", "1º Básico C",
+  "2º Básico A", "2º Básico B", "2º Básico C",
+  "3º Básico A", "3º Básico B", "3º Básico C",
+  "4º Básico A", "4º Básico B", "4º Básico C",
+  "5º Básico A", "5º Básico B", "5º Básico C",
+  "6º Básico A", "6º Básico B", "6º Básico C",
+  "7º Básico A", "7º Básico B", "7º Básico C",
+  "8º Básico A", "8º Básico B", "8º Básico C",
+  "1º Medio A", "1º Medio B", "1º Medio C",
+  "2º Medio A", "2º Medio B", "2º Medio C",
+  "3º Medio A", "3º Medio B", "3º Medio C",
+  "4º Medio A", "4º Medio B", "4º Medio C",
+  "Jefatura"
+];
 
 const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const BASE_CURSOS_KEYS = new Set(CURSOS.map(normKey));
+
 const dedupeSort = arr => {
   const map = new Map();
   arr.forEach(item => {
@@ -144,6 +194,16 @@ const dedupeSort = arr => {
     if (!map.has(key)) map.set(key, limpio);
   });
   return [...map.values()].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+};
+const dedupeKeepOrder = arr => {
+  const map = new Map();
+  arr.forEach(item => {
+    const limpio = String(item || '').trim();
+    if (!limpio) return;
+    const key = normKey(limpio);
+    if (!map.has(key)) map.set(key, limpio);
+  });
+  return [...map.values()];
 };
 
 const RAMOS_BASE = dedupeSort([
@@ -164,10 +224,8 @@ const RAMOS_BASE = dedupeSort([
   "Electivo 2",
   "Electivo 3",
   "Artes Musicales",
-  // Nuevas asignaturas incorporadas:
   "Ciencias de la salud",
   "Economía y sociedad",
-  "Física",
   "Participación y argumentación en democracia",
   "Probabilidades y estadística descriptiva",
   "Límites, derivadas e integrales",
@@ -181,7 +239,9 @@ const RAMOS_BASE = dedupeSort([
   "Geometría 3D",
   "Filosofía política",
   "Lectura y escritura especializada",
-  "Química"
+  "Ciencias Naturales",
+  "Consejo de Curso",
+  "Orientación"
 ]);
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -255,9 +315,8 @@ try {
     if (typeof state.colegioDefault !== 'string') {
       state.colegioDefault = state.colegios[0] || '';
     }
-    if (!Array.isArray(state.cursos) || !state.cursos.length) {
-      state.cursos = [...CURSOS];
-    }
+    const savedCursos = Array.isArray(state.cursos) ? state.cursos : [];
+    state.cursos = dedupeKeepOrder([...savedCursos, ...CURSOS]);
     state.ramos = dedupeSort([...(Array.isArray(state.ramos) ? state.ramos : []), ...RAMOS_BASE]);
   }
 } catch (e) {}
@@ -276,12 +335,6 @@ const parseMin = t => {
   return h * 60 + m;
 };
 
-const syncRamosDatalist = () => {
-  const dl = $('ramos-list');
-  if (!dl) return;
-  dl.innerHTML = state.ramos.map(r => `<option value="${esc(r)}"></option>`).join('');
-};
-
 const ensureColegioEnLista = nombre => {
   const limpio = String(nombre || '').trim();
   if (!limpio) return;
@@ -293,7 +346,8 @@ const ensureColegioEnLista = nombre => {
 const ensureCursoEnLista = nombre => {
   const limpio = String(nombre || '').trim();
   if (!limpio) return;
-  if (!state.cursos.includes(limpio)) {
+  const key = normKey(limpio);
+  if (!state.cursos.some(c => normKey(c) === key)) {
     state.cursos.push(limpio);
   }
 };
@@ -304,7 +358,6 @@ const ensureRamoEnLista = nombre => {
   const key = normKey(limpio);
   if (!state.ramos.some(r => normKey(r) === key)) {
     state.ramos = dedupeSort([...state.ramos, limpio]);
-    syncRamosDatalist();
   }
 };
 
@@ -336,7 +389,6 @@ const normalizeDoc = d => {
 
 ensureColegioEnLista(state.colegioDefault);
 state.docentes.forEach(normalizeDoc);
-syncRamosDatalist();
 
 let sel = 0;
 let armed = false;
@@ -358,6 +410,136 @@ const saveNow = () => {
 const opts = (arr, v, allowEmpty = false) =>
   (allowEmpty ? `<option value=""${!v ? ' selected' : ''}>—</option>` : '') +
   arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+
+// Selector filtrable propio para asignaturas (funciona igual en móvil y escritorio)
+const ramoMenu = $('ramoMenu');
+let activeRamoInput = null;
+let activeRamoIdx = -1;
+
+function positionRamoMenu(input) {
+  const rect = input.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - rect.bottom - 10;
+  const menuHeight = Math.min(220, ramoMenu.scrollHeight || 220);
+  ramoMenu.style.width = Math.max(rect.width, 210) + 'px';
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 210) - 8));
+  ramoMenu.style.left = left + 'px';
+  if (spaceBelow < 140 && rect.top > menuHeight) {
+    ramoMenu.style.top = (rect.top - menuHeight - 4) + 'px';
+  } else {
+    ramoMenu.style.top = (rect.bottom + 4) + 'px';
+  }
+}
+
+function openRamoMenu(input, showAll = false) {
+  activeRamoInput = input;
+  const q = showAll ? '' : normKey(input.value);
+  const items = q ? state.ramos.filter(r => normKey(r).includes(q)) : state.ramos;
+  activeRamoIdx = items.length ? 0 : -1;
+  if (!items.length) {
+    ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. Al salir se agregará "${esc(input.value.trim())}".</div>`;
+  } else {
+    ramoMenu.innerHTML = items.map((r, idx) =>
+      `<button type="button" role="option" data-ramo="${esc(r)}" class="${idx === activeRamoIdx ? 'active' : ''}">${esc(r)}</button>`
+    ).join('');
+  }
+  ramoMenu.hidden = false;
+  positionRamoMenu(input);
+}
+
+function closeRamoMenu() {
+  ramoMenu.hidden = true;
+  activeRamoInput = null;
+  activeRamoIdx = -1;
+}
+
+function selectRamoValue(val) {
+  if (!activeRamoInput) return;
+  const input = activeRamoInput;
+  input.value = val;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  closeRamoMenu();
+}
+
+ramoMenu.addEventListener('mousedown', e => {
+  const b = e.target.closest('button[data-ramo]');
+  if (!b) return;
+  e.preventDefault();
+  selectRamoValue(b.dataset.ramo);
+});
+
+document.addEventListener('click', e => {
+  if (!ramoMenu.hidden && !e.target.closest('.ramo-combo') && !e.target.closest('#ramoMenu')) {
+    closeRamoMenu();
+  }
+});
+window.addEventListener('resize', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); });
+window.addEventListener('scroll', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); }, true);
+
+// Modal para gestionar cursos (agregar, reordenar, eliminar personalizados)
+function renderCursosModal() {
+  const listEl = $('cursosModalList');
+  if (!listEl) return;
+  listEl.innerHTML = state.cursos.map((c, idx) => {
+    const esCustom = !BASE_CURSOS_KEYS.has(normKey(c));
+    return `
+      <div class="curso-item">
+        <span>${esc(c)}${esCustom ? ' <small class="muted">(personalizado)</small>' : ''}</span>
+        <button type="button" data-cact="up" data-ci="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Subir ${esc(c)}">↑</button>
+        <button type="button" data-cact="down" data-ci="${idx}" ${idx === state.cursos.length - 1 ? 'disabled' : ''} aria-label="Bajar ${esc(c)}">↓</button>
+        ${esCustom ? `<button type="button" data-cact="del" data-ci="${idx}" class="bad" aria-label="Eliminar ${esc(c)}">Eliminar</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function openCursosModal() {
+  renderCursosModal();
+  $('cursosModal').hidden = false;
+  $('nuevoCursoInput').focus();
+}
+
+function closeCursosModal() {
+  $('cursosModal').hidden = true;
+}
+
+$('cerrarCursosModal').onclick = closeCursosModal;
+$('cursosModal').addEventListener('click', e => {
+  if (e.target === $('cursosModal')) closeCursosModal();
+});
+$('guardarNuevoCurso').onclick = () => {
+  const limpio = $('nuevoCursoInput').value.trim();
+  if (!limpio) return;
+  ensureCursoEnLista(limpio);
+  $('nuevoCursoInput').value = '';
+  saveNow();
+  renderCursosModal();
+  render();
+};
+$('nuevoCursoInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('guardarNuevoCurso').click();
+  }
+});
+$('cursosModalList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cact]');
+  if (!b) return;
+  const idx = +b.dataset.ci;
+  const act = b.dataset.cact;
+  if (act === 'up' && idx > 0) {
+    [state.cursos[idx - 1], state.cursos[idx]] = [state.cursos[idx], state.cursos[idx - 1]];
+  } else if (act === 'down' && idx < state.cursos.length - 1) {
+    [state.cursos[idx + 1], state.cursos[idx]] = [state.cursos[idx], state.cursos[idx + 1]];
+  } else if (act === 'del') {
+    const nombre = state.cursos[idx];
+    if (!confirm(`¿Eliminar el curso personalizado "${nombre}" de la lista?`)) return;
+    state.cursos.splice(idx, 1);
+  } else return;
+  saveNow();
+  renderCursosModal();
+  render();
+});
 
 const sumHA = d => d.a.reduce((s, r) => s + (Number(r[2]) || 0), 0);
 const sumPIE = d => d.pie.reduce((s, r) => s + (Number(r[2]) || 0), 0);
@@ -450,7 +632,7 @@ function clashes() {
 }
 
 function render() {
-  syncRamosDatalist();
+  closeRamoMenu();
   list();
   const d = state.docentes[sel];
   if (!d) {
@@ -509,7 +691,12 @@ function render() {
             <tr>
               <td>${j + 1}</td>
               <td><select data-j="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td><input class="ramo-input" list="ramos-list" data-j="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona..."></td>
+              <td>
+                <div class="ramo-combo">
+                  <input class="ramo-input" autocomplete="off" data-j="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
+                  <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
+                </div>
+              </td>
               <td class="num"><input type="number" min="0" max="44" data-j="${j}" data-f="2" value="${r[2]}" aria-label="Horas" style="width:68px"></td>
               <td class="num">${hm((Number(r[2]) || 0) * 45)}</td>
               <td class="no-print"><button type="button" data-del="${j}">Quitar</button></td>
@@ -521,6 +708,7 @@ function render() {
     <div class="actions no-print">
       <button id="row" type="button">+ Agregar curso</button>
       <button id="addCurso" type="button">+ Curso</button>
+      <button id="manageCursos" type="button">Gestionar cursos</button>
     </div>
 
     <h2>Anexo PIE y horario</h2>
@@ -531,7 +719,12 @@ function render() {
           ${d.pie.map((r, j) => `
             <tr>
               <td><select data-pie="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td><input class="ramo-input" list="ramos-list" data-pie="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona..."></td>
+              <td>
+                <div class="ramo-combo">
+                  <input class="ramo-input" autocomplete="off" data-pie="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
+                  <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
+                </div>
+              </td>
               <td class="num"><input type="number" min="0" max="44" data-pie="${j}" data-f="2" value="${r[2]}" style="width:64px"></td>
               <td><select data-pie="${j}" data-f="3">${opts(DIAS, r[3])}</select></td>
               <td><input type="time" data-pie="${j}" data-f="4" value="${esc(r[4])}"></td>
@@ -630,12 +823,44 @@ $('fotoBox').addEventListener('change', async e => {
 });
 
 // Eventos de ficha
+$('ficha').addEventListener('focusin', e => {
+  if (e.target.classList.contains('ramo-input')) {
+    openRamoMenu(e.target, true);
+  }
+});
+
+$('ficha').addEventListener('keydown', e => {
+  if (!e.target.classList.contains('ramo-input') || ramoMenu.hidden) return;
+  const btns = [...ramoMenu.querySelectorAll('button[data-ramo]')];
+  if (!btns.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    activeRamoIdx = (activeRamoIdx + 1) % btns.length;
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    activeRamoIdx = (activeRamoIdx - 1 + btns.length) % btns.length;
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const chosen = btns[activeRamoIdx] || btns[0];
+    if (chosen) selectRamoValue(chosen.dataset.ramo);
+    return;
+  } else if (e.key === 'Escape') {
+    closeRamoMenu();
+    return;
+  } else return;
+  btns.forEach((b, i) => b.classList.toggle('active', i === activeRamoIdx));
+  btns[activeRamoIdx]?.scrollIntoView({ block: 'nearest' });
+});
+
 $('ficha').addEventListener('input', e => {
   if (e.target.type === 'file' || e.target.id === 'colegioSiempre') return;
   const el = e.target, d = state.docentes[sel];
   if (!d) return;
   const { k, j, f, pie, nl65, nl35 } = el.dataset;
   const raw = el.value.trim();
+  if (el.classList.contains('ramo-input')) {
+    openRamoMenu(el, false);
+  }
   if (k) {
     if (k === 'c') {
       if (raw === '') return;
@@ -688,9 +913,21 @@ $('ficha').addEventListener('change', e => {
 $('ficha').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.classList.contains('ramo-toggle')) {
+    const input = b.parentElement.querySelector('.ramo-input');
+    if (!input) return;
+    if (!ramoMenu.hidden && activeRamoInput === input) {
+      closeRamoMenu();
+    } else {
+      input.focus();
+      openRamoMenu(input, true);
+    }
+    return;
+  }
   const d = state.docentes[sel];
   if (!d) return;
   if (b.id === 'print') { armed = false; return print(); }
+  if (b.id === 'manageCursos') { openCursosModal(); return; }
   if (b.id === 'addColegio') {
     const nombre = prompt('Nombre del nuevo colegio:');
     if (nombre === null) return;
@@ -706,7 +943,7 @@ $('ficha').addEventListener('click', e => {
     return;
   }
   if (b.id === 'addCurso') {
-    const nombre = prompt('Nombre del nuevo curso (ej.: 5º Básico A, Taller Robótica):');
+    const nombre = prompt('Nombre del nuevo curso (ej.: 5º Básico D, Taller Robótica):');
     if (nombre === null) return;
     const limpio = nombre.trim();
     if (!limpio) return;
@@ -774,9 +1011,7 @@ $('importJsonFile').onchange = async e => {
     const colegios = Array.isArray(parsed.colegios) && parsed.colegios.length
       ? parsed.colegios.map(x => String(x || '').trim()).filter(Boolean)
       : [...COLEGIOS_INICIALES];
-    const cursos = Array.isArray(parsed.cursos) && parsed.cursos.length
-      ? parsed.cursos.map(x => String(x || '').trim()).filter(Boolean)
-      : [...CURSOS];
+    const cursos = dedupeKeepOrder([...(Array.isArray(parsed.cursos) ? parsed.cursos : []), ...CURSOS]);
     const ramos = dedupeSort([...(Array.isArray(parsed.ramos) ? parsed.ramos : []), ...RAMOS_BASE]);
     state = {
       directora: parsed.directora || { ...DEFAULT_DIR },
@@ -806,8 +1041,8 @@ const PASOS = [
   ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y colegio.'],
   ['#addColegio', 'Usa «Usar siempre» para fijar el colegio por defecto o «+ Colegio» para agregar otro colegio.'],
   ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
-  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); en «Asignatura» puedes elegir de la lista o escribir para filtrar.'],
-  ['#addCurso', 'Usa «+ Curso» para incluir cursos o talleres que no estén en la lista base y guardarlos.'],
+  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); en «Asignatura» puedes tocar la flecha o escribir para filtrar.'],
+  ['#manageCursos', 'Usa «+ Curso» para añadir uno rápido o «Gestionar cursos» para reordenar y eliminar cursos personalizados.'],
   ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
   ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
@@ -854,7 +1089,13 @@ addEventListener('resize', () => {
     if (t) posTip(t);
   }
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') guia(-1); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('cursosModal').hidden) closeCursosModal();
+    else if (!ramoMenu.hidden) closeRamoMenu();
+    else guia(-1);
+  }
+});
 
 render();
 </script>
