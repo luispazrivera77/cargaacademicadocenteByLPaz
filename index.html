@@ -244,63 +244,26 @@ const dedupeSort = arr => {
 };
 
 const RAMOS_BASE = dedupeSort([
-  "Lenguaje",
-  "Matemáticas",
-  "Inglés",
-  "Historia",
-  "Filosofía",
-  "Biología",
-  "Química",
-  "Física",
-  "Artes Visuales",
-  "Educación Tecnológica",
-  "Educación Física",
-  "Religión",
-  "Jefatura",
-  "Electivo 1",
-  "Electivo 2",
-  "Electivo 3",
-  "Artes Musicales",
-  "Ciencias de la salud",
-  "Ciencias para la Ciudadanía",
-  "Economía y sociedad",
-  "Participación y argumentación en democracia",
-  "Probabilidades y estadística descriptiva",
-  "Límites, derivadas e integrales",
-  "Comprensión histórica del presente",
-  "Pensamiento computacional y programación",
-  "Seminario de filosofía",
-  "Taller de literatura",
-  "Biología de los ecosistemas",
-  "Biología celular y molecular",
-  "Geografía, territorio y desafíos socioambientales",
-  "Geometría 3D",
-  "Filosofía política",
-  "Lectura y escritura especializada",
-  "Ciencias Naturales",
-  "Consejo de Curso",
-  "Orientación"
+  "Lenguaje", "Matemáticas", "Inglés", "Historia", "Filosofía", "Biología",
+  "Química", "Física", "Artes Visuales", "Educación Tecnológica", "Educación Física",
+  "Religión", "Jefatura", "Electivo 1", "Electivo 2", "Electivo 3",
+  "Artes Musicales", "Ciencias de la salud", "Ciencias para la Ciudadanía",
+  "Economía y sociedad", "Participación y argumentación en democracia",
+  "Probabilidades y estadística descriptiva", "Límites, derivadas e integrales",
+  "Comprensión histórica del presente", "Pensamiento computacional y programación",
+  "Seminario de filosofía", "Taller de literatura", "Biología de los ecosistemas",
+  "Biología celular y molecular", "Geografía, territorio y desafíos socioambientales",
+  "Geometría 3D", "Filosofía política", "Lectura y escritura especializada",
+  "Ciencias Naturales", "Consejo de Curso", "Orientación"
 ]);
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const TIPOS = ["Indefinido", "Honorario", "Contrata", "Reemplazo"];
 const COLEGIOS_INICIALES = ["Colegio LPaz", "Otro colegio"];
-const DEFAULT_DIR = {"nombre": "LPaz", "correo": "", "telefono": "WhatsApp +56 9 4152 4196"};
+const DEFAULT_DIR = { nombre: "LPaz", correo: "", telefono: "WhatsApp +56 9 4152 4196" };
 
-const DETALLE_65 = [
-  'Consejo de Profesores',
-  'Atención de apoderados',
-  'Reunión de PMA',
-  'CPT',
-  'VARIOS'
-];
-const DETALLE_35 = [
-  'PLANIFICACION',
-  'WEBCLASS',
-  'REVISION PRUEBAS',
-  'PREPARACION MATERIAL',
-  'OTRO'
-];
+const DETALLE_65 = ['Consejo de Profesores', 'Atención de apoderados', 'Reunión de PMA', 'CPT', 'VARIOS'];
+const DETALLE_35 = ['PLANIFICACION', 'WEBCLASS', 'REVISION PRUEBAS', 'PREPARACION MATERIAL', 'OTRO'];
 
 const demo = [
   {
@@ -308,7 +271,7 @@ const demo = [
     rut: '7.906.649-4',
     estamento: 'Docente',
     correo: '',
-    titulo: 'Profesor de Matemáticas',
+    titulo: 'Profesor de Educación Física',
     mencion: '',
     asistente: '',
     colegio: 'Colegio LPaz',
@@ -316,23 +279,50 @@ const demo = [
     c: 16,
     t: 'Indefinido',
     a: [
-      ['1º Medio B', 'Educación física', 2],
-      ['1º Medio C', 'Educación física', 2],
-      ['3º Medio A', 'Educación física', 2],
-      ['3º Medio B', 'Educación física', 2],
-      ['3º Medio C', 'Educación física', 2],
-      ['4º Medio A', 'Educación física', 2],
-      ['4º Medio B', 'Educación física', 2]
+      ['1º Medio B', 'Educación Física', 2],
+      ['1º Medio C', 'Educación Física', 2],
+      ['3º Medio A', 'Educación Física', 2],
+      ['3º Medio B', 'Educación Física', 2],
+      ['3º Medio C', 'Educación Física', 2],
+      ['4º Medio A', 'Educación Física', 2],
+      ['4º Medio B', 'Educación Física', 2]
     ],
-    x: 0,
-    xm: '',
-    pie: [],
+    x: 0, xm: '', pie: [],
     nl65: [30, 45, 30, 120, 0],
     nl35: [0, 0, 0, 0, 0]
   }
 ];
 
 const STORE_KEY = 'carga_docente_v5';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';');
+const hm = m => {
+  const t = Math.max(0, Math.round(Number(m) || 0));
+  return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min';
+};
+const safeImg = src => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(src)) ? src : '';
+const getRow = c => RESUMEN[Math.min(43, Math.max(0, (parseInt(c, 10) || 1) - 1))];
+const parseMin = t => {
+  if (!t || typeof t !== 'string' || !/^\d{2}:\d{2}$/.test(t)) return null;
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+let saveTimer = null;
+const save = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }, 150);
+};
+const saveNow = () => {
+  clearTimeout(saveTimer);
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) { return false; }
+};
+
 let state = {
   directora: { ...DEFAULT_DIR },
   colegios: [...COLEGIOS_INICIALES],
@@ -346,39 +336,17 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
   if (saved && Array.isArray(saved.docentes)) {
     state = saved;
-    if (!state.directora) state.directora = { ...DEFAULT_DIR };
-    if (!Array.isArray(state.colegios) || !state.colegios.length) {
-      state.colegios = [...COLEGIOS_INICIALES];
-    }
-    if (typeof state.colegioDefault !== 'string') {
-      state.colegioDefault = state.colegios[0] || '';
-    }
-    const savedCursos = Array.isArray(state.cursos) ? state.cursos : [];
-    state.cursos = dedupeSortCursos([...CURSOS, ...savedCursos]);
-    state.ramos = dedupeSort([...(Array.isArray(state.ramos) ? state.ramos : []), ...RAMOS_BASE]);
+    if (!state.directora || typeof state.directora !== 'object') state.directora = { ...DEFAULT_DIR };
+    if (!Array.isArray(state.colegios) || !state.colegios.length) state.colegios = [...COLEGIOS_INICIALES];
+    if (typeof state.colegioDefault !== 'string') state.colegioDefault = state.colegios[0] || '';
+    state.cursos = dedupeSortCursos([...CURSOS, ...(Array.isArray(saved.cursos) ? saved.cursos : [])]);
+    state.ramos = dedupeSort([...(Array.isArray(saved.ramos) ? saved.ramos : []), ...RAMOS_BASE]);
   }
 } catch (e) {}
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';');
-const hm = m => {
-  const t = Math.max(0, Math.round(Number(m) || 0));
-  return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min';
-};
-const safeImg = src => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(src)) ? src : '';
-const getRow = c => RESUMEN[Math.min(43, Math.max(0, (parseInt(c) || 1) - 1))];
-const parseMin = t => {
-  if (!t || typeof t !== 'string' || !/^\d{2}:\d{2}$/.test(t)) return null;
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
 const ensureColegioEnLista = nombre => {
   const limpio = String(nombre || '').trim();
-  if (!limpio) return;
-  if (!state.colegios.includes(limpio)) {
-    state.colegios.push(limpio);
-  }
+  if (limpio && !state.colegios.includes(limpio)) state.colegios.push(limpio);
 };
 
 const ensureCursoEnLista = nombre => {
@@ -400,10 +368,15 @@ const ensureRamoEnLista = nombre => {
 };
 
 const normalizeDoc = d => {
+  if (!d || typeof d !== 'object') return null;
   if (!Array.isArray(d.a)) d.a = [];
   if (!Array.isArray(d.pie)) d.pie = [];
-  if (!Array.isArray(d.nl65) || d.nl65.length !== DETALLE_65.length) d.nl65 = DETALLE_65.map((_, i) => (d.nl65 && Number(d.nl65[i])) || 0);
-  if (!Array.isArray(d.nl35) || d.nl35.length !== DETALLE_35.length) d.nl35 = DETALLE_35.map((_, i) => (d.nl35 && Number(d.nl35[i])) || 0);
+  if (!Array.isArray(d.nl65) || d.nl65.length !== DETALLE_65.length) {
+    d.nl65 = DETALLE_65.map((_, i) => (d.nl65 && Number(d.nl65[i])) || 0);
+  }
+  if (!Array.isArray(d.nl35) || d.nl35.length !== DETALLE_35.length) {
+    d.nl35 = DETALLE_35.map((_, i) => (d.nl35 && Number(d.nl35[i])) || 0);
+  }
   if (typeof d.colegio !== 'string' || !d.colegio.trim()) {
     d.colegio = (typeof d.universidad === 'string' && d.universidad.trim())
       ? d.universidad.trim()
@@ -412,57 +385,51 @@ const normalizeDoc = d => {
   delete d.universidad;
   ensureColegioEnLista(d.colegio);
   if (d.jefatura) ensureCursoEnLista(d.jefatura);
-  d.a.forEach(r => {
-    if (r && r[0]) ensureCursoEnLista(r[0]);
-    if (r && r[1]) {
-      if (!isValidRamo(r[1])) r[1] = '';
+  d.a = d.a.filter(Array.isArray).map(r => {
+    const curso = r[0] || state.cursos[0] || CURSOS[0];
+    ensureCursoEnLista(curso);
+    let ramo = r[1] || '';
+    if (ramo) {
+      if (!isValidRamo(ramo)) ramo = '';
       else {
-        r[1] = formatRamoTitle(r[1]);
-        ensureRamoEnLista(r[1]);
+        ramo = formatRamoTitle(ramo);
+        ensureRamoEnLista(ramo);
       }
     }
+    return [curso, ramo, Math.max(0, Number(r[2]) || 0)];
   });
-  d.pie.forEach(r => {
-    if (r && r[0]) ensureCursoEnLista(r[0]);
-    if (r && r[1]) {
-      if (!isValidRamo(r[1])) r[1] = '';
+  d.pie = d.pie.filter(Array.isArray).map(r => {
+    const curso = r[0] || state.cursos[0] || CURSOS[0];
+    ensureCursoEnLista(curso);
+    let ramo = r[1] || '';
+    if (ramo) {
+      if (!isValidRamo(ramo)) ramo = '';
       else {
-        r[1] = formatRamoTitle(r[1]);
-        ensureRamoEnLista(r[1]);
+        ramo = formatRamoTitle(ramo);
+        ensureRamoEnLista(ramo);
       }
     }
+    return [curso, ramo, Math.max(0, Number(r[2]) || 0), r[3] || DIAS[0], r[4] || '08:00', r[5] || '08:45'];
   });
-  d.c = Math.min(44, Math.max(1, parseInt(d.c) || 1));
+  d.c = Math.min(44, Math.max(1, parseInt(d.c, 10) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
+  if (d.f && !safeImg(d.f)) delete d.f;
   return d;
 };
 
 ensureColegioEnLista(state.colegioDefault);
-state.docentes.forEach(normalizeDoc);
+state.docentes = state.docentes.map(normalizeDoc).filter(Boolean);
 saveNow();
 
 let sel = 0;
 let armed = false;
-let saveTimer = null;
-const save = () => {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-  }, 150);
-};
-const saveNow = () => {
-  clearTimeout(saveTimer);
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    return true;
-  } catch (e) { return false; }
-};
+let lastCursosTrigger = null;
 
 const opts = (arr, v, allowEmpty = false) =>
   (allowEmpty ? `<option value=""${!v ? ' selected' : ''}>—</option>` : '') +
   arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
 
-// Selector filtrable propio para asignaturas (funciona igual en móvil y escritorio)
+// Selector filtrable propio para asignaturas
 const ramoMenu = $('ramoMenu');
 let activeRamoInput = null;
 let activeRamoIdx = -1;
@@ -471,14 +438,13 @@ function positionRamoMenu(input) {
   const rect = input.getBoundingClientRect();
   const spaceBelow = window.innerHeight - rect.bottom - 10;
   const menuHeight = Math.min(220, ramoMenu.scrollHeight || 220);
-  ramoMenu.style.width = Math.max(rect.width, 210) + 'px';
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 210) - 8));
+  const width = Math.max(rect.width, 210);
+  ramoMenu.style.width = width + 'px';
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
   ramoMenu.style.left = left + 'px';
-  if (spaceBelow < 140 && rect.top > menuHeight) {
-    ramoMenu.style.top = (rect.top - menuHeight - 4) + 'px';
-  } else {
-    ramoMenu.style.top = (rect.bottom + 4) + 'px';
-  }
+  ramoMenu.style.top = (spaceBelow < 140 && rect.top > menuHeight)
+    ? (rect.top - menuHeight - 4) + 'px'
+    : (rect.bottom + 4) + 'px';
 }
 
 function openRamoMenu(input, showAll = false) {
@@ -488,7 +454,10 @@ function openRamoMenu(input, showAll = false) {
   activeRamoIdx = items.length ? 0 : -1;
   if (!items.length) {
     const sug = formatRamoTitle(input.value);
-    ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. Al salir se agregará "${esc(sug)}".</div>`;
+    const nota = isValidRamo(sug)
+      ? `Al salir se agregará "${esc(sug)}".`
+      : 'Escribe al menos 4 caracteres para agregar una asignatura nueva.';
+    ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. ${nota}</div>`;
   } else {
     ramoMenu.innerHTML = items.map((r, idx) =>
       `<button type="button" role="option" data-ramo="${esc(r)}" class="${idx === activeRamoIdx ? 'active' : ''}">${esc(r)}</button>`
@@ -528,7 +497,7 @@ document.addEventListener('click', e => {
 window.addEventListener('resize', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); });
 window.addEventListener('scroll', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); }, true);
 
-// Modal para gestionar cursos (agregar, reordenar, eliminar personalizados)
+// Modal para gestionar cursos
 function renderCursosModal() {
   const listEl = $('cursosModalList');
   if (!listEl) return;
@@ -545,7 +514,8 @@ function renderCursosModal() {
   }).join('');
 }
 
-function openCursosModal() {
+function openCursosModal(triggerEl = null) {
+  lastCursosTrigger = triggerEl || document.activeElement;
   renderCursosModal();
   $('cursosModal').hidden = false;
   $('nuevoCursoInput').focus();
@@ -553,6 +523,10 @@ function openCursosModal() {
 
 function closeCursosModal() {
   $('cursosModal').hidden = true;
+  if (lastCursosTrigger && typeof lastCursosTrigger.focus === 'function') {
+    lastCursosTrigger.focus();
+  }
+  lastCursosTrigger = null;
 }
 
 $('cerrarCursosModal').onclick = closeCursosModal;
@@ -603,9 +577,16 @@ const pieMin = d => d.pie.reduce((s, r) => {
 
 function list() {
   const q = $('q').value.trim().toLowerCase();
-  $('list').innerHTML = state.docentes.map((d, i) => {
-    const match = !q || (d.n || '').toLowerCase().includes(q) || (d.rut || '').toLowerCase().includes(q);
-    if (!match) return '';
+  const rows = state.docentes
+    .map((d, i) => ({ d, i }))
+    .filter(({ d }) => !q || (d.n || '').toLowerCase().includes(q) || (d.rut || '').toLowerCase().includes(q));
+
+  if (!rows.length) {
+    $('list').innerHTML = '<p class="muted" style="margin:4px 0">Sin docentes que coincidan con la búsqueda.</p>';
+    return;
+  }
+
+  $('list').innerHTML = rows.map(({ d, i }) => {
     const max = getRow(d.c)[1];
     const t = totalLectivas(d);
     const f = safeImg(d.f);
@@ -635,6 +616,10 @@ function summary() {
   const p65 = d.nl65.reduce((s, v) => s + (Number(v) || 0), 0);
   const p35 = d.nl35.reduce((s, v) => s + (Number(v) || 0), 0);
   const pTot = p65 + p35;
+  const cursosUnicos = new Set([
+    ...d.a.map(r => r[0]).filter(Boolean),
+    ...d.pie.map(r => r[0]).filter(Boolean)
+  ]).size;
 
   const seg = (m, c) => `<div style="width:${Math.min(100, Math.max(0, m) / contractMin * 100)}%;background:var(${c})"></div>`;
 
@@ -644,7 +629,7 @@ function summary() {
       <div><small>Docencia de aula (HC)</small><strong>${hm(aulaMin)}</strong></div>
       <div><small>Recreos (HC según tabla)</small><strong>${hm(recMin)}</strong></div>
       <div><small>No lectivas (HC tabla)</small><strong>${hm(nlRefMin)}</strong></div>
-      <div><small>Total cursos</small><strong>${new Set(d.a.map(r => r[0]).filter(Boolean)).size}</strong></div>
+      <div><small>Total cursos</small><strong>${cursosUnicos}</strong></div>
       <div><small>Horas PIE (reloj)</small><strong>${hm(pieMin(d))}</strong></div>
     </div>
     <div class="bar" aria-hidden="true">${seg(aulaMin, '--board')}${seg(recMin, '--chalk')}${seg(nlRealMin, '--sky')}</div>
@@ -685,6 +670,7 @@ function clashes() {
 
 function render() {
   closeRamoMenu();
+  if (sel >= state.docentes.length) sel = Math.max(0, state.docentes.length - 1);
   list();
   const d = state.docentes[sel];
   if (!d) {
@@ -696,7 +682,7 @@ function render() {
   $('fotoBox').innerHTML = `
     <div class="row" style="margin-bottom:4px">
       ${f ? `<img class="foto" src="${f}" alt="Foto de ${esc(d.n)}">` : ''}
-      <label class="no-print" style="flex:1;min-width:160px">Foto (opcional)<input id="foto" type="file" accept="image/*"></label>
+      <label class="no-print" style="flex:1;min-width:160px">Foto (opcional)<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
       ${f ? '<button id="sinfoto" type="button" class="no-print">Quitar foto</button>' : ''}
     </div>
     <p id="aviso" class="bad" role="alert" style="margin:4px 0 0"></p>
@@ -876,9 +862,7 @@ $('fotoBox').addEventListener('change', async e => {
 
 // Eventos de ficha
 $('ficha').addEventListener('focusin', e => {
-  if (e.target.classList.contains('ramo-input')) {
-    openRamoMenu(e.target, true);
-  }
+  if (e.target.classList.contains('ramo-input')) openRamoMenu(e.target, true);
 });
 
 $('ficha').addEventListener('keydown', e => {
@@ -910,9 +894,7 @@ $('ficha').addEventListener('input', e => {
   if (!d) return;
   const { k, j, f, pie, nl65, nl35 } = el.dataset;
   const raw = el.value.trim();
-  if (el.classList.contains('ramo-input')) {
-    openRamoMenu(el, false);
-  }
+  if (el.classList.contains('ramo-input')) openRamoMenu(el, false);
   if (k) {
     if (k === 'c') {
       if (raw === '') return;
@@ -956,6 +938,13 @@ $('ficha').addEventListener('change', e => {
     saveNow();
     return;
   }
+  if (el.dataset.k === 'c') {
+    d.c = Math.min(44, Math.max(1, parseInt(el.value, 10) || 1));
+    el.value = d.c;
+    saveNow();
+    summary();
+    return;
+  }
   if (el.dataset.f === '1' && el.value.trim()) {
     const limpio = isValidRamo(el.value) ? formatRamoTitle(el.value) : '';
     el.value = limpio;
@@ -972,18 +961,14 @@ $('ficha').addEventListener('click', e => {
   if (b.classList.contains('ramo-toggle')) {
     const input = b.parentElement.querySelector('.ramo-input');
     if (!input) return;
-    if (!ramoMenu.hidden && activeRamoInput === input) {
-      closeRamoMenu();
-    } else {
-      input.focus();
-      openRamoMenu(input, true);
-    }
+    if (!ramoMenu.hidden && activeRamoInput === input) closeRamoMenu();
+    else { input.focus(); openRamoMenu(input, true); }
     return;
   }
   const d = state.docentes[sel];
   if (!d) return;
   if (b.id === 'print') { armed = false; return print(); }
-  if (b.id === 'manageCursos') { openCursosModal(); return; }
+  if (b.id === 'manageCursos') { openCursosModal(b); return; }
   if (b.id === 'addColegio') {
     const nombre = prompt('Nombre del nuevo colegio:');
     if (nombre === null) return;
@@ -991,9 +976,7 @@ $('ficha').addEventListener('click', e => {
     if (!limpio) return;
     ensureColegioEnLista(limpio);
     d.colegio = limpio;
-    if (confirm(`¿Dejar "${limpio}" seleccionado siempre para futuros docentes?`)) {
-      state.colegioDefault = limpio;
-    }
+    if (confirm(`¿Dejar "${limpio}" seleccionado siempre para futuros docentes?`)) state.colegioDefault = limpio;
     saveNow();
     render();
     return;
@@ -1062,15 +1045,21 @@ $('importJsonFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
+    if (file.size > 15 * 1024 * 1024) throw new Error('Archivo demasiado grande (máx. 15 MB)');
     const parsed = JSON.parse(await file.text());
-    if (!parsed || !Array.isArray(parsed.docentes)) throw new Error('Formato inválido');
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.docentes)) {
+      throw new Error('Formato inválido');
+    }
     const colegios = Array.isArray(parsed.colegios) && parsed.colegios.length
       ? parsed.colegios.map(x => String(x || '').trim()).filter(Boolean)
       : [...COLEGIOS_INICIALES];
     const cursos = dedupeSortCursos([...CURSOS, ...(Array.isArray(parsed.cursos) ? parsed.cursos : [])]);
     const ramos = dedupeSort([...(Array.isArray(parsed.ramos) ? parsed.ramos : []), ...RAMOS_BASE]);
+    const directora = (parsed.directora && typeof parsed.directora === 'object')
+      ? { ...DEFAULT_DIR, ...parsed.directora }
+      : { ...DEFAULT_DIR };
     state = {
-      directora: parsed.directora || { ...DEFAULT_DIR },
+      directora,
       colegios,
       colegioDefault: typeof parsed.colegioDefault === 'string' ? parsed.colegioDefault : (colegios[0] || ''),
       cursos,
@@ -1078,7 +1067,7 @@ $('importJsonFile').onchange = async e => {
       docentes: parsed.docentes
     };
     ensureColegioEnLista(state.colegioDefault);
-    state.docentes.forEach(normalizeDoc);
+    state.docentes = state.docentes.map(normalizeDoc).filter(Boolean);
     sel = 0;
     armed = false;
     saveNow();
