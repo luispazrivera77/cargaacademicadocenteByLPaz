@@ -17,11 +17,16 @@ header{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px
 @media(prefers-reduced-motion:reduce){header{animation:none;box-shadow:none}}
 header h1{margin:0;font-size:1.22rem;margin-right:auto}
 header .sub{font-size:.82rem;color:#c4c8cd}
+.storage-pill{font-size:.78rem;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);color:#d0d7de}
+.storage-pill.warn{border-color:#ff8f9c;color:#ff8f9c;background:rgba(176,0,32,.25)}
 .header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #guia{background:#ff7a26;border-color:#ff7a26;color:#1f2328;font-weight:bold}
 main{display:grid;grid-template-columns:1fr;gap:14px;padding:16px;max-width:960px;margin:auto}
+.storage-alert{border:1px solid var(--bad);background:rgba(176,0,32,.1);color:var(--bad);border-radius:6px;padding:10px 14px;font-size:.9rem;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.storage-alert[hidden]{display:none}
 .top-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.4fr);gap:14px;align-items:start;margin-bottom:8px}
 nav{background:rgba(128,128,128,.04);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
+.nav-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin-top:6px;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:170px;overflow-y:auto}
 nav button{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-width:170px;flex:1 1 190px;margin-top:0;text-align:left}
 nav p{margin:8px 0 0}
@@ -30,6 +35,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#f59f00;box-sh
 @media(prefers-color-scheme:dark){input:focus,select:focus,textarea:focus{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.35)}}
 button{cursor:pointer}
 button:hover{border-color:var(--board)}
+button.danger-soft{color:var(--bad);border-color:rgba(176,0,32,.4)}
 
 nav button[aria-current=true]{border-color:var(--board);border-left:6px solid var(--board)}
 nav button span:first-of-type{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -92,8 +98,8 @@ summary{cursor:pointer;color:var(--muted)}
   header{padding:10px 12px;gap:8px}
   header h1{font-size:1.08rem;width:100%;margin-right:0}
   header .sub{font-size:.78rem;width:100%}
-  .header-actions{width:100%;flex-wrap:nowrap;gap:6px}
-  .header-actions button{flex:1 1 0;min-width:0;padding:6px 6px;font-size:.78rem;white-space:nowrap;min-height:34px}
+  .header-actions{width:100%;flex-wrap:wrap;gap:6px}
+  .header-actions button{flex:1 1 calc(50% - 6px);min-width:0;padding:6px 6px;font-size:.78rem;white-space:nowrap;min-height:34px}
   main{padding:10px;gap:10px}
   .card{padding:12px;border-radius:6px}
   .top-grid{grid-template-columns:1fr;gap:10px}
@@ -121,7 +127,7 @@ summary{cursor:pointer;color:var(--muted)}
 
 @page{size:A4 portrait;margin:8.5mm}
 @media print{
-  nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop{display:none!important}
+  nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop,.storage-alert{display:none!important}
   body{background:#fff!important;color:#111!important;font-size:9pt!important;line-height:1.22!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
   .card{border:none!important;padding:0!important;margin:0!important;box-shadow:none!important;background:#fff!important;overflow:visible!important}
@@ -165,19 +171,31 @@ summary{cursor:pointer;color:var(--muted)}
 <header>
   <h1>Carga académica docente</h1>
   <span class="sub">LPaz · WhatsApp +56 9 4152 4196</span>
+  <span id="storageStatus" class="storage-pill" role="status">Guardado local activo</span>
   <div class="header-actions">
     <button id="exportJson" type="button">Exportar JSON</button>
     <button id="importJsonBtn" type="button">Importar JSON</button>
     <input id="importJsonFile" type="file" accept="application/json" hidden>
+    <button id="restoreDemo" type="button">Restaurar demo</button>
+    <button id="clearList" type="button" class="danger-soft">Vaciar lista</button>
     <button id="guia" type="button">Guía</button>
   </div>
 </header>
 <main>
+  <div id="storageAlert" class="storage-alert" role="alert" hidden>
+    <span id="storageAlertText"></span>
+    <button id="storageAlertExport" type="button">Exportar respaldo ahora</button>
+  </div>
   <section class="card">
     <div class="top-grid">
       <div id="fotoBox"></div>
       <nav aria-label="Docentes">
         <input id="q" type="search" placeholder="Buscar docente o RUT" aria-label="Buscar docente" style="width:100%">
+        <div class="nav-meta">
+          <span id="docCount">0 docentes</span>
+          <span id="storageSize">~0 KB en localStorage</span>
+          <span id="idbSize">Fotos: 0 KB</span>
+        </div>
         <div id="list"></div>
         <p><button id="add" type="button">+ Agregar docente</button></p>
       </nav>
@@ -205,8 +223,6 @@ summary{cursor:pointer;color:var(--muted)}
 </div>
 
 <script>
-// Tabla oficial ResumenHoras del Excel (1..44 horas de contrato):
-// [horasContrato, maxLectivasHA, aulaMin, recreoMin, noLectivasMin, nl65Min, nl35Min]
 const RESUMEN = [[1, 1, 45, 4, 11, 7, 4], [2, 2, 90, 8, 22, 14, 8], [3, 3, 135, 12, 33, 21, 12], [4, 3, 135, 16, 89, 58, 31], [5, 4, 180, 20, 100, 65, 35], [6, 5, 225, 25, 110, 72, 38], [7, 6, 270, 29, 121, 79, 42], [8, 7, 315, 33, 132, 86, 46], [9, 8, 360, 37, 143, 93, 50], [10, 9, 405, 41, 154, 100, 54], [11, 10, 450, 45, 165, 107, 58], [12, 10, 450, 49, 221, 144, 77], [13, 11, 495, 53, 232, 151, 81], [14, 12, 540, 57, 243, 158, 85], [15, 13, 585, 61, 254, 165, 89], [16, 14, 630, 65, 265, 172, 93], [17, 15, 675, 70, 275, 179, 96], [18, 16, 720, 74, 286, 186, 100], [19, 16, 720, 78, 342, 222, 120], [20, 17, 765, 82, 353, 229, 124], [21, 18, 810, 86, 364, 237, 127], [22, 19, 855, 90, 375, 244, 131], [23, 20, 900, 94, 386, 251, 135], [24, 21, 945, 98, 397, 258, 139], [25, 22, 990, 102, 408, 265, 143], [26, 22, 990, 106, 464, 302, 162], [27, 23, 1035, 110, 475, 309, 166], [28, 24, 1080, 115, 485, 315, 170], [29, 25, 1125, 119, 496, 322, 174], [30, 26, 1170, 123, 507, 330, 177], [31, 27, 1215, 127, 518, 337, 181], [32, 28, 1260, 131, 529, 344, 185], [33, 29, 1305, 135, 540, 351, 189], [34, 29, 1305, 139, 596, 387, 209], [35, 30, 1350, 143, 607, 395, 212], [36, 31, 1395, 147, 618, 402, 216], [37, 32, 1440, 151, 629, 409, 220], [38, 33, 1485, 155, 640, 416, 224], [39, 34, 1530, 160, 650, 422, 228], [40, 35, 1575, 164, 661, 430, 231], [41, 35, 1575, 168, 717, 466, 251], [42, 36, 1620, 172, 728, 473, 255], [43, 37, 1665, 176, 739, 480, 259], [44, 38, 1710, 180, 750, 488, 262]];
 const PARALELOS = ["A", "B", "C"];
 const CURSOS_BASICA = Array.from({ length: 8 }, (_, i) =>
@@ -218,6 +234,7 @@ const CURSOS_MEDIA = Array.from({ length: 4 }, (_, i) =>
 const CURSOS = [...CURSOS_BASICA, ...CURSOS_MEDIA, "Jefatura"];
 
 const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const normRut = s => String(s || '').replace(/[^0-9kK]/g, '').toLowerCase();
 const BASE_CURSOS_KEYS = new Set(CURSOS.map(normKey));
 
 const PALABRAS_MINUSCULAS = new Set([
@@ -307,7 +324,7 @@ const DEFAULT_DIR = { nombre: "LPaz", correo: "", telefono: "WhatsApp +56 9 4152
 const DETALLE_65 = ['Consejo de Profesores', 'Atención de apoderados', 'Reunión de PMA', 'CPT', 'VARIOS'];
 const DETALLE_35 = ['PLANIFICACION', 'WEBCLASS', 'REVISION PRUEBAS', 'PREPARACION MATERIAL', 'OTRO'];
 
-const demo = [
+const makeDemo = () => ([
   {
     id: 'doc-demo-1',
     n: 'Fernando Amador León Monterrey',
@@ -335,7 +352,7 @@ const demo = [
     nl35: [0, 0, 0, 0, 0],
     hasPhoto: false
   }
-];
+]);
 
 const STORE_KEY = 'carga_docente_v5';
 const IDB_NAME = 'carga_docente_fotos_db';
@@ -346,6 +363,7 @@ const hm = m => {
   const t = Math.max(0, Math.round(Number(m) || 0));
   return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0') + ' min';
 };
+const fmtBytes = b => b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB';
 const safeImg = src => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(src)) ? src : '';
 const getRow = c => RESUMEN[Math.min(43, Math.max(0, (parseInt(c, 10) || 1) - 1))];
 const parseMin = t => {
@@ -388,6 +406,7 @@ async function idbPutFoto(docId, blobOrDataUrl) {
     tx.objectStore(IDB_STORE).put(blob, docId);
     tx.oncomplete = () => {
       revokeFotoUrl(docId);
+      updateIdbSizeUI();
       resolve(true);
     };
     tx.onerror = () => reject(tx.error);
@@ -415,6 +434,39 @@ async function idbDeleteFoto(docId) {
       tx.onerror = () => reject(tx.error);
     });
   } catch (e) {}
+  updateIdbSizeUI();
+}
+
+async function idbGetTotalBytes() {
+  try {
+    const db = await openFotoDB();
+    return await new Promise((resolve, reject) => {
+      let total = 0;
+      let count = 0;
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) return resolve({ total, count });
+        const val = cur.value;
+        if (val && typeof val.size === 'number') total += val.size;
+        count++;
+        cur.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    return { total: 0, count: 0 };
+  }
+}
+
+async function updateIdbSizeUI() {
+  const el = $('idbSize');
+  if (!el) return;
+  const { total, count } = await idbGetTotalBytes();
+  el.textContent = count
+    ? `Fotos: ${fmtBytes(total)} (${count})`
+    : 'Fotos: 0 KB';
 }
 
 function revokeFotoUrl(docId) {
@@ -448,8 +500,39 @@ function blobToDataUrl(blob) {
   });
 }
 
-// --- Persistencia ligera en localStorage ---
+// --- Persistencia ligera en localStorage con aviso visible y métrica de KB ---
 let saveTimer = null;
+let lastStorageError = '';
+
+const updateStorageSizeUI = (bytes = null) => {
+  const el = $('storageSize');
+  if (!el) return;
+  let sizeBytes = bytes;
+  if (sizeBytes === null) {
+    try {
+      const raw = localStorage.getItem(STORE_KEY) || '';
+      sizeBytes = new Blob([raw]).size;
+    } catch (e) {
+      sizeBytes = 0;
+    }
+  }
+  el.textContent = `~${fmtBytes(sizeBytes)} en localStorage`;
+};
+
+const setStorageUI = (ok, msg = '') => {
+  const pill = $('storageStatus');
+  const alertBox = $('storageAlert');
+  const alertText = $('storageAlertText');
+  if (pill) {
+    pill.textContent = ok ? 'Guardado local activo' : 'Error al guardar';
+    pill.classList.toggle('warn', !ok);
+  }
+  if (alertBox && alertText) {
+    alertBox.hidden = ok;
+    alertText.textContent = msg;
+  }
+};
+
 const buildCompactState = () => ({
   ...state,
   docentes: state.docentes.map(d => {
@@ -459,18 +542,32 @@ const buildCompactState = () => ({
   })
 });
 
+const writeStorage = () => {
+  try {
+    const serialized = JSON.stringify(buildCompactState());
+    localStorage.setItem(STORE_KEY, serialized);
+    lastStorageError = '';
+    setStorageUI(true);
+    updateStorageSizeUI(new Blob([serialized]).size);
+    return true;
+  } catch (e) {
+    const isQuota = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014);
+    lastStorageError = isQuota
+      ? 'No se pudo guardar en localStorage: cuota del navegador llena. Tus cambios siguen en memoria; exporta un JSON de respaldo.'
+      : 'No se pudo guardar en localStorage (almacenamiento bloqueado o sin espacio). Exporta un JSON de respaldo.';
+    setStorageUI(false, lastStorageError);
+    updateStorageSizeUI();
+    return false;
+  }
+};
+
 const save = () => {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(buildCompactState())); } catch (e) {}
-  }, 150);
+  saveTimer = setTimeout(writeStorage, 150);
 };
 const saveNow = () => {
   clearTimeout(saveTimer);
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(buildCompactState()));
-    return true;
-  } catch (e) { return false; }
+  return writeStorage();
 };
 
 let state = {
@@ -479,7 +576,7 @@ let state = {
   colegioDefault: COLEGIOS_INICIALES[0],
   cursos: [...CURSOS],
   ramos: [...RAMOS_BASE],
-  docentes: demo
+  docentes: makeDemo()
 };
 
 const pendingLegacyPhotos = new Map();
@@ -814,8 +911,18 @@ function list() {
     .map((d, i) => ({ d, i }))
     .filter(({ d }) => !q || (d.n || '').toLowerCase().includes(q) || (d.rut || '').toLowerCase().includes(q));
 
+  const countEl = $('docCount');
+  if (countEl) {
+    const total = state.docentes.length;
+    countEl.textContent = q
+      ? `${rows.length} de ${total} ${total === 1 ? 'docente' : 'docentes'}`
+      : `${total} ${total === 1 ? 'docente' : 'docentes'}`;
+  }
+
   if (!rows.length) {
-    $('list').innerHTML = '<p class="muted" style="margin:4px 0">Sin docentes que coincidan con la búsqueda.</p>';
+    $('list').innerHTML = state.docentes.length
+      ? '<p class="muted" style="margin:4px 0">Sin docentes que coincidan con la búsqueda.</p>'
+      : '<p class="muted" style="margin:4px 0">La lista está vacía. Usa «+ Agregar docente», «Importar JSON» o «Restaurar demo».</p>';
     return;
   }
 
@@ -913,7 +1020,7 @@ function render() {
   if (!d) {
     $('fotoBox').innerHTML = '';
     $('printHeader').innerHTML = '';
-    $('ficha').innerHTML = '<p>Agrega un docente para comenzar.</p>';
+    $('ficha').innerHTML = '<p class="muted">No hay docentes en la lista. Haz clic en «+ Agregar docente» para crear una ficha, «Importar JSON» para recuperar un respaldo o «Restaurar demo».</p>';
     return;
   }
   const cachedUrl = d.hasPhoto ? (fotoUrlCache.get(d.id) || '') : '';
@@ -1291,8 +1398,42 @@ $('add').onclick = () => {
   render();
 };
 
-// Exportar / Importar JSON
-$('exportJson').onclick = async () => {
+// Restaurar demo / Vaciar lista
+async function clearAllPhotos(ids) {
+  for (const id of ids) {
+    if (id) await idbDeleteFoto(id);
+  }
+  pendingLegacyPhotos.clear();
+  updateIdbSizeUI();
+}
+
+$('restoreDemo').onclick = async () => {
+  if (!confirm('¿Restaurar la lista con el docente de ejemplo y borrar las fotos actuales en IndexedDB?')) return;
+  const oldIds = state.docentes.map(d => d.id).filter(Boolean);
+  await clearAllPhotos(oldIds);
+  state.docentes = makeDemo().map(normalizeDoc).filter(Boolean);
+  sel = 0;
+  $('q').value = '';
+  armed = false;
+  saveNow();
+  render();
+};
+
+$('clearList').onclick = async () => {
+  if (!state.docentes.length) return;
+  if (!confirm('¿Vaciar toda la lista de docentes y eliminar sus fotos en IndexedDB? Te conviene exportar un JSON antes.')) return;
+  const oldIds = state.docentes.map(d => d.id).filter(Boolean);
+  await clearAllPhotos(oldIds);
+  state.docentes = [];
+  sel = 0;
+  $('q').value = '';
+  armed = false;
+  saveNow();
+  render();
+};
+
+// Exportar / Importar JSON (con vista previa y fusión opcional por RUT)
+async function exportBackupJson() {
   const docentesExport = await Promise.all(state.docentes.map(async d => {
     const out = { ...d };
     delete out.f;
@@ -1311,7 +1452,10 @@ $('exportJson').onclick = async () => {
   a.download = 'carga_academica.json';
   a.click();
   URL.revokeObjectURL(a.href);
-};
+}
+
+$('exportJson').onclick = exportBackupJson;
+$('storageAlertExport').onclick = exportBackupJson;
 
 $('importJsonBtn').onclick = () => $('importJsonFile').click();
 $('importJsonFile').onchange = async e => {
@@ -1332,27 +1476,83 @@ $('importJsonFile').onchange = async e => {
       ? { ...DEFAULT_DIR, ...parsed.directora }
       : { ...DEFAULT_DIR };
 
+    const incomingDocs = parsed.docentes.map(normalizeDoc).filter(Boolean);
     const oldIds = new Set(state.docentes.map(d => d.id).filter(Boolean));
-    state = {
-      directora,
-      colegios,
-      colegioDefault: typeof parsed.colegioDefault === 'string' ? parsed.colegioDefault : (colegios[0] || ''),
-      cursos,
-      ramos,
-      docentes: parsed.docentes
-    };
-    ensureColegioEnLista(state.colegioDefault);
-    state.docentes = state.docentes.map(normalizeDoc).filter(Boolean);
+    const existingRuts = new Set(state.docentes.map(d => normRut(d.rut)).filter(Boolean));
 
-    const newIds = new Set(state.docentes.map(d => d.id).filter(Boolean));
-    for (const id of oldIds) {
-      if (!newIds.has(id)) await idbDeleteFoto(id);
+    let prevCoinciden = 0;
+    let prevNuevos = 0;
+    let prevSinRut = 0;
+    incomingDocs.forEach(inc => {
+      const rk = normRut(inc.rut);
+      if (!rk) { prevSinRut++; prevNuevos++; }
+      else if (existingRuts.has(rk)) prevCoinciden++;
+      else prevNuevos++;
+    });
+
+    const fusionarPorRut = state.docentes.length > 0 && confirm(
+      `Vista previa del archivo (${incomingDocs.length} fichas):\n` +
+      `• Coinciden por RUT (se actualizarían): ${prevCoinciden}\n` +
+      `• Nuevos (se agregarían): ${prevNuevos}${prevSinRut ? ` (${prevSinRut} sin RUT)` : ''}\n\n` +
+      `• Aceptar: fusionar por RUT con la lista actual.\n` +
+      `• Cancelar: reemplazar toda la lista actual (${state.docentes.length} fichas).`
+    );
+
+    colegios.forEach(ensureColegioEnLista);
+    state.cursos = dedupeSortCursos([...state.cursos, ...cursos]);
+    state.ramos = dedupeSort([...state.ramos, ...ramos]);
+    state.directora = directora;
+    if (typeof parsed.colegioDefault === 'string' && parsed.colegioDefault.trim()) {
+      state.colegioDefault = parsed.colegioDefault.trim();
+      ensureColegioEnLista(state.colegioDefault);
     }
-    await migrateLegacyPhotos();
+
+    if (fusionarPorRut) {
+      const merged = [...state.docentes];
+      const indexByRut = new Map();
+      merged.forEach((d, idx) => {
+        const k = normRut(d.rut);
+        if (k && !indexByRut.has(k)) indexByRut.set(k, idx);
+      });
+
+      let actualizados = 0;
+      let agregados = 0;
+      for (const inc of incomingDocs) {
+        const rk = normRut(inc.rut);
+        if (rk && indexByRut.has(rk)) {
+          const idx = indexByRut.get(rk);
+          const existing = merged[idx];
+          const keepOldPhoto = !pendingLegacyPhotos.has(inc.id) && existing.hasPhoto;
+          const targetId = existing.id;
+          if (pendingLegacyPhotos.has(inc.id)) {
+            const legacyPhoto = pendingLegacyPhotos.get(inc.id);
+            pendingLegacyPhotos.delete(inc.id);
+            pendingLegacyPhotos.set(targetId, legacyPhoto);
+          }
+          merged[idx] = { ...inc, id: targetId, hasPhoto: keepOldPhoto || pendingLegacyPhotos.has(targetId) };
+          actualizados++;
+        } else {
+          merged.push(inc);
+          if (rk) indexByRut.set(rk, merged.length - 1);
+          agregados++;
+        }
+      }
+      state.docentes = merged;
+      await migrateLegacyPhotos();
+      alert(`Fusión completada: ${actualizados} actualizados por RUT, ${agregados} agregados.`);
+    } else {
+      state.docentes = incomingDocs;
+      const newIds = new Set(state.docentes.map(d => d.id).filter(Boolean));
+      for (const id of oldIds) {
+        if (!newIds.has(id)) await idbDeleteFoto(id);
+      }
+      await migrateLegacyPhotos();
+    }
 
     sel = 0;
     armed = false;
     saveNow();
+    updateIdbSizeUI();
     render();
   } catch (err) {
     alert('No se pudo importar el JSON: ' + err.message);
@@ -1368,6 +1568,7 @@ async function migrateLegacyPhotos() {
       pendingLegacyPhotos.delete(docId);
     } catch (e) {}
   }
+  updateIdbSizeUI();
 }
 
 // Guía interactiva
@@ -1384,7 +1585,9 @@ const PASOS = [
   ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
   ['#exportJson', 'Exporta un respaldo en JSON incluyendo las fotos recuperadas desde IndexedDB.'],
-  ['#importJsonBtn', 'Importa un archivo JSON previo para recuperar o cargar datos en otro equipo.'],
+  ['#importJsonBtn', 'Importa un archivo JSON previo; verás una vista previa de coincidencias por RUT antes de fusionar o reemplazar.'],
+  ['#restoreDemo', 'Restaura el docente de ejemplo si necesitas probar o reiniciar la lista.'],
+  ['#clearList', 'Vacía toda la lista de docentes y sus fotos en IndexedDB (previa confirmación).'],
   ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia con sincronización previa de foto.'],
   ['#rm', 'Elimina la ficha actual si ya no la necesitas; aparecerá una confirmación que permite cancelar.']
 ];
@@ -1434,6 +1637,8 @@ addEventListener('keydown', e => {
   }
 });
 
+updateStorageSizeUI();
+updateIdbSizeUI();
 render();
 migrateLegacyPhotos().then(() => hydratePhotos(renderSeq));
 </script>
