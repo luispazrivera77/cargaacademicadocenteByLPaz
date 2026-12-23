@@ -55,7 +55,14 @@ nav img{width:28px;height:28px;object-fit:cover;border-radius:50%;flex-shrink:0}
 .check-inline input{width:auto;margin:0}
 label{display:grid;gap:3px;font-size:.88rem}
 label span.req{color:var(--bad)}
-.mod-sep{border:0;border-top:1.5px solid var(--line);margin:24px 0 18px}
+.mod-sep{border:0;border-top:1.5px solid var(--line);margin:20px 0 14px}
+.mod-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mod-toolbar .muted{font-size:.84rem}
+.mod-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:6px 10px;border-left:4px solid var(--board);border-bottom:1px solid var(--line);background:var(--sec-tint);border-radius:0 4px 4px 0}
+.mod-head h2{margin:0;padding:0;border:none;background:none;font-size:1.06rem;letter-spacing:.01em;flex:1;min-width:0}
+.mod-toggle{padding:3px 10px;font-size:.8rem;min-height:auto;white-space:nowrap;background:var(--card)}
+.mod-body[hidden]{display:none}
+.mod-summary-pill{font-size:.78rem;color:var(--muted);margin-right:4px;white-space:nowrap}
 h2{font-size:1.06rem;margin:0 0 12px;padding:6px 10px;border-left:4px solid var(--board);border-bottom:1px solid var(--line);background:var(--sec-tint);border-radius:0 4px 4px 0;letter-spacing:.01em}
 h3{font-size:.94rem;margin:12px 0 8px;padding:3px 8px;border-left:3px solid var(--sky);background:rgba(128,128,128,.05);color:var(--ink);border-radius:0 3px 3px 0}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -130,12 +137,14 @@ summary{cursor:pointer;color:var(--muted)}
   th,td{padding:5px;font-size:.84rem}
   .ramo-input,.ramo-combo{min-width:160px}
   .actions button{flex:1 1 auto}
+  .mod-toggle{min-height:30px;padding:3px 9px}
 }
 
 @page{size:A4 portrait;margin:8.5mm}
 @media print{
   :root,:root[data-theme="dark"],:root[data-theme="pastel"]{--bg:#ffffff;--card:#ffffff;--ink:#1f2328;--muted:#57606a;--line:#cbd2d9;--board:#c86d51;--sec-tint:#f6f3ef;--chalk:#4d535d;--sky:#8fa3b0;--bad:#9f2a38;--ok:#256b45;color-scheme:light!important}
-  nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop,.storage-alert{display:none!important}
+  nav,header,button,.no-print,.mod-toolbar,.mod-toggle,.mod-summary-pill,#tip,#ramoMenu,.modal-backdrop,.storage-alert{display:none!important}
+  .mod-body{display:block!important}
   body{background:#ffffff!important;color:#1f2328!important;font-size:9pt!important;line-height:1.22!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
   .card{border:none!important;padding:0!important;margin:0!important;box-shadow:none!important;background:#ffffff!important;overflow:visible!important}
@@ -148,7 +157,7 @@ summary{cursor:pointer;color:var(--muted)}
   .print-meta span b{color:#1f2328}
 
   .mod-sep{border:0;border-top:1px solid #cbd2d9;margin:9px 0 6px}
-  h2{font-size:9.3pt!important;margin:0 0 4px!important;padding:2px 6px!important;border-left:3px solid #c86d51!important;background:#f4f1ed!important;color:#1f2328!important;break-after:avoid}
+  .mod-head,h2{font-size:9.3pt!important;margin:0 0 4px!important;padding:2px 6px!important;border-left:3px solid #c86d51!important;background:#f4f1ed!important;color:#1f2328!important;break-after:avoid}
   h3{font-size:8.4pt!important;margin:4px 0 2px!important;padding:1px 5px!important;border-left:2px solid #8fa3b0!important;background:none!important;color:#3b4048!important;break-after:avoid}
 
   .row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px 8px!important;margin-bottom:4px!important}
@@ -241,6 +250,7 @@ summary{cursor:pointer;color:var(--muted)}
 
 <script>
 const THEME_KEY = 'carga_docente_theme_v1';
+const MOD_KEYS = ['datos', 'carga', 'pie', 'distribucion', 'nolectivas'];
 const applyTheme = (mode, persist = true) => {
   const theme = mode === 'pastel' ? 'pastel' : 'dark';
   document.documentElement.dataset.theme = theme;
@@ -391,6 +401,7 @@ const makeDemo = () => ([
     x: 0, xm: '', pie: [],
     nl65: [30, 45, 30, 120, 0],
     nl35: [0, 0, 0, 0, 0],
+    collapsedMods: [],
     hasPhoto: false
   }
 ]);
@@ -668,6 +679,9 @@ const normalizeDoc = d => {
   if (!Array.isArray(d.nl35) || d.nl35.length !== DETALLE_35.length) {
     d.nl35 = DETALLE_35.map((_, i) => (d.nl35 && Number(d.nl35[i])) || 0);
   }
+  d.collapsedMods = Array.isArray(d.collapsedMods)
+    ? [...new Set(d.collapsedMods.filter(m => MOD_KEYS.includes(m)))]
+    : [];
   if (typeof d.colegio !== 'string' || !d.colegio.trim()) {
     d.colegio = (typeof d.universidad === 'string' && d.universidad.trim())
       ? d.universidad.trim()
@@ -725,6 +739,15 @@ let sel = 0;
 let armed = false;
 let lastCursosTrigger = null;
 let renderSeq = 0;
+
+const isModCollapsed = (d, mod) => Array.isArray(d?.collapsedMods) && d.collapsedMods.includes(mod);
+const setModCollapsed = (d, mod, collapsed) => {
+  if (!d || !MOD_KEYS.includes(mod)) return;
+  const set = new Set(d.collapsedMods || []);
+  if (collapsed) set.add(mod);
+  else set.delete(mod);
+  d.collapsedMods = [...set];
+};
 
 const opts = (arr, v, allowEmpty = false) =>
   (allowEmpty ? `<option value=""${!v ? ' selected' : ''}>—</option>` : '') +
@@ -930,13 +953,36 @@ async function hydratePhotos(seq) {
 
 let prevThemeBeforePrint = null;
 let printRestoreTimer = null;
+let tempExpandedForPrint = false;
+
+function preparePrintState() {
+  prevThemeBeforePrint = document.documentElement.dataset.theme || 'dark';
+  if (prevThemeBeforePrint !== 'pastel') applyTheme('pastel', false);
+  const ficha = $('ficha');
+  if (ficha) {
+    ficha.querySelectorAll('.mod-body[hidden]').forEach(body => {
+      body.hidden = false;
+      body.dataset.printAutoOpen = '1';
+      tempExpandedForPrint = true;
+    });
+  }
+}
+
 function restoreThemeAfterPrint() {
   clearTimeout(printRestoreTimer);
   if (prevThemeBeforePrint) {
     applyTheme(prevThemeBeforePrint, false);
     prevThemeBeforePrint = null;
   }
+  if (tempExpandedForPrint) {
+    document.querySelectorAll('.mod-body[data-print-Auto-open="1"], .mod-body[data-print-auto-open="1"]').forEach(body => {
+      body.hidden = true;
+      delete body.dataset.printAutoOpen;
+    });
+    tempExpandedForPrint = false;
+  }
 }
+window.addEventListener('beforeprint', preparePrintState);
 window.addEventListener('afterprint', restoreThemeAfterPrint);
 
 async function triggerPrintWithPhotoSync() {
@@ -954,8 +1000,7 @@ async function triggerPrintWithPhotoSync() {
     }
   }
   armed = false;
-  prevThemeBeforePrint = document.documentElement.dataset.theme || 'dark';
-  if (prevThemeBeforePrint !== 'pastel') applyTheme('pastel', false);
+  preparePrintState();
   printRestoreTimer = setTimeout(restoreThemeAfterPrint, 1500);
   window.print();
 }
@@ -1038,9 +1083,14 @@ function summary() {
     ${d.x > 0 ? `<p class="muted">Horas adicionales registradas (no lectivas/extra): <b>${d.x}</b>${d.xm ? ' — ' + esc(d.xm) : ''}.</p>` : ''}
   `;
 
+  const distSummary = $('sumDistribucion');
+  if (distSummary) distSummary.textContent = `${t}/${maxHA} HA · ${hm(nlRealMin)} no lectivas`;
+
   if ($('nl65sum')) $('nl65sum').innerHTML = `Total parcial 65%: <b class="${p65 > nl65Ref ? 'bad' : ''}">${hm(p65)}</b> / ${hm(nl65Ref)}`;
   if ($('nl35sum')) $('nl35sum').innerHTML = `Total parcial 35%: <b class="${p35 > nl35Ref ? 'bad' : ''}">${hm(p35)}</b> / ${hm(nl35Ref)}`;
   if ($('nltotsum')) $('nltotsum').innerHTML = `Total asignado no lectivas: <b class="${pTot > nlRefMin ? 'bad' : ''}">${hm(pTot)}</b> / ${hm(nlRefMin)}`;
+  const nlSummary = $('sumNoLectivas');
+  if (nlSummary) nlSummary.textContent = `${hm(pTot)} / ${hm(nlRefMin)}`;
 }
 
 function clashes() {
@@ -1065,6 +1115,21 @@ function clashes() {
   });
   $('clash').innerHTML = out.size ? [...out].map(m => `<p class="bad">${esc(m)}</p>`).join('') : '<p class="ok">Sin topes de horario.</p>';
 }
+
+const modHeader = (mod, title, summaryText = '', summaryId = '') => {
+  const collapsed = isModCollapsed(state.docentes[sel], mod);
+  const label = collapsed ? 'Expandir' : 'Recoger';
+  const sumHtml = summaryText || summaryId
+    ? `<span class="mod-summary-pill"${summaryId ? ` id="${summaryId}"` : ''}>${esc(summaryText)}</span>`
+    : '';
+  return `
+    <div class="mod-head">
+      <h2>${esc(title)}</h2>
+      ${sumHtml}
+      <button type="button" class="mod-toggle" data-mod="${mod}" aria-expanded="${String(!collapsed)}" aria-controls="mod-${mod}">${label}</button>
+    </div>
+  `;
+};
 
 function render() {
   const seq = ++renderSeq;
@@ -1095,137 +1160,163 @@ function render() {
   const cargaColsClass = d.a.length > 10 ? 'print-cols-3' : (d.a.length > 5 ? 'print-cols-2' : '');
   const pieColsClass = d.pie.length > 5 ? 'print-cols-2' : '';
 
+  const cDatos = isModCollapsed(d, 'datos');
+  const cCarga = isModCollapsed(d, 'carga');
+  const cPie = isModCollapsed(d, 'pie');
+  const cDist = isModCollapsed(d, 'distribucion');
+  const cNl = isModCollapsed(d, 'nolectivas');
+
+  const collapsedCount = d.collapsedMods.length;
+
   $('ficha').innerHTML = `
-    <h2>Datos del docente</h2>
-    <div class="row">
-      <label data-k="n" style="flex:2;min-width:200px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
-      <label data-k="rut" style="flex:1;min-width:120px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
-      <label data-k="estamento" style="flex:1;min-width:120px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
-      <label data-k="correo" style="flex:1;min-width:160px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
+    <div class="mod-toolbar no-print">
+      <span class="muted">${collapsedCount ? `${collapsedCount} ${collapsedCount === 1 ? 'módulo recogido' : 'módulos recogidos'}` : 'Todos los módulos expandidos'}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" id="expandAllMods">Expandir todo</button>
+        <button type="button" id="collapseAllMods">Recoger todo</button>
+      </div>
     </div>
-    <div class="row">
-      <label data-k="titulo" style="flex:1;min-width:160px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
-      <label data-k="mencion" style="flex:1;min-width:140px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
-      <label data-k="asistente" style="flex:1;min-width:140px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
-      <div class="colegio-box">
-        <label data-print-colegio="1">Colegio<select data-k="colegio">${opts(state.colegios, d.colegio || '', true)}</select></label>
-        <div class="colegio-actions no-print">
-          <label class="check-inline" title="Usar siempre este colegio en nuevos docentes">
-            <input id="colegioSiempre" type="checkbox" ${esPredeterminado ? 'checked' : ''}>Usar siempre
-          </label>
-          <button id="addColegio" type="button">+ Colegio</button>
+
+    ${modHeader('datos', 'Datos del docente', d.rut ? `RUT ${d.rut}` : '')}
+    <div id="mod-datos" class="mod-body" ${cDatos ? 'hidden' : ''}>
+      <div class="row">
+        <label data-k="n" style="flex:2;min-width:200px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
+        <label data-k="rut" style="flex:1;min-width:120px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
+        <label data-k="estamento" style="flex:1;min-width:120px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
+        <label data-k="correo" style="flex:1;min-width:160px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
+      </div>
+      <div class="row">
+        <label data-k="titulo" style="flex:1;min-width:160px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
+        <label data-k="mencion" style="flex:1;min-width:140px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
+        <label data-k="asistente" style="flex:1;min-width:140px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
+        <div class="colegio-box">
+          <label data-print-colegio="1">Colegio<select data-k="colegio">${opts(state.colegios, d.colegio || '', true)}</select></label>
+          <div class="colegio-actions no-print">
+            <label class="check-inline" title="Usar siempre este colegio en nuevos docentes">
+              <input id="colegioSiempre" type="checkbox" ${esPredeterminado ? 'checked' : ''}>Usar siempre
+            </label>
+            <button id="addColegio" type="button">+ Colegio</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="row">
-      <label data-k="c" style="flex:0 1 130px">Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
-      <label data-k="t" style="flex:0 1 150px">Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
-      <label data-k="jefatura" style="flex:0 1 150px">Jefatura<select data-k="jefatura">${opts(cursosJefatura, d.jefatura || '', true)}</select></label>
-      <label data-k="x" style="flex:0 1 130px">Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
-      <label data-k="xm" style="flex:1;min-width:160px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
-    </div>
-
-    <hr class="mod-sep">
-    <h2>Carga de cursos y asignaturas</h2>
-    <div class="scroll ${cargaColsClass}">
-      <table>
-        <thead><tr><th>Nº</th><th>Curso</th><th>Asignatura</th><th class="num">Hr. ped.</th><th class="num">Hr. cron.</th><th class="no-print"></th></tr></thead>
-        <tbody>
-          ${d.a.map((r, j) => `
-            <tr>
-              <td>${j + 1}</td>
-              <td><select data-j="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td>
-                <div class="ramo-combo">
-                  <input class="ramo-input" autocomplete="off" data-j="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
-                  <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
-                </div>
-              </td>
-              <td class="num"><input type="number" min="0" max="44" data-j="${j}" data-f="2" value="${r[2]}" aria-label="Horas" style="width:68px"></td>
-              <td class="num">${hm((Number(r[2]) || 0) * 45)}</td>
-              <td class="no-print"><button type="button" data-del="${j}">Quitar</button></td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-    <div class="actions no-print">
-      <button id="row" type="button">+ Agregar curso</button>
-      <button id="addCurso" type="button">+ Curso</button>
-      <button id="manageCursos" type="button">Gestionar cursos</button>
+      <div class="row">
+        <label data-k="c" style="flex:0 1 130px">Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
+        <label data-k="t" style="flex:0 1 150px">Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
+        <label data-k="jefatura" style="flex:0 1 150px">Jefatura<select data-k="jefatura">${opts(cursosJefatura, d.jefatura || '', true)}</select></label>
+        <label data-k="x" style="flex:0 1 130px">Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
+        <label data-k="xm" style="flex:1;min-width:160px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
+      </div>
     </div>
 
     <hr class="mod-sep">
-    <h2>Anexo PIE y horario</h2>
-    <div class="scroll ${pieColsClass}">
-      <table>
-        <thead><tr><th>Curso</th><th>Asignatura</th><th class="num">HA</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="no-print"></th></tr></thead>
-        <tbody>
-          ${d.pie.map((r, j) => `
-            <tr>
-              <td><select data-pie="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
-              <td>
-                <div class="ramo-combo">
-                  <input class="ramo-input" autocomplete="off" data-pie="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
-                  <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
-                </div>
-              </td>
-              <td class="num"><input type="number" min="0" max="44" data-pie="${j}" data-f="2" value="${r[2]}" style="width:64px"></td>
-              <td><select data-pie="${j}" data-f="3">${opts(DIAS, r[3])}</select></td>
-              <td><input type="time" data-pie="${j}" data-f="4" value="${esc(r[4])}"></td>
-              <td><input type="time" data-pie="${j}" data-f="5" value="${esc(r[5])}"></td>
-              <td class="no-print"><button type="button" data-delpie="${j}">Quitar</button></td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-    <div class="actions no-print">
-      <button id="addpie" type="button">+ Agregar bloque PIE</button>
-    </div>
-    <div id="clash" role="status"></div>
-
-    <hr class="mod-sep">
-    <h2>Distribución horaria</h2>
-    <div id="sum"></div>
-
-    <hr class="mod-sep">
-    <h2>Detalle horas no lectivas (65% / 35%)</h2>
-    <div class="grid2">
-      <div>
-        <h3>Tramo 65% (minutos semanales)</h3>
+    ${modHeader('carga', 'Carga de cursos y asignaturas', `${d.a.length} ${d.a.length === 1 ? 'fila' : 'filas'} · ${sumHA(d)} HA`)}
+    <div id="mod-carga" class="mod-body" ${cCarga ? 'hidden' : ''}>
+      <div class="scroll ${cargaColsClass}">
         <table>
-          <thead><tr><th>Actividad</th><th class="num">Min</th><th class="num">Formato</th></tr></thead>
+          <thead><tr><th>Nº</th><th>Curso</th><th>Asignatura</th><th class="num">Hr. ped.</th><th class="num">Hr. cron.</th><th class="no-print"></th></tr></thead>
           <tbody>
-            ${DETALLE_65.map((label, i) => `
+            ${d.a.map((r, j) => `
               <tr>
-                <td>${esc(label)}</td>
-                <td class="num"><input type="number" min="0" step="5" data-nl65="${i}" value="${d.nl65[i] || 0}" style="width:74px"></td>
-                <td class="num muted">${hm(d.nl65[i] || 0)}</td>
+                <td>${j + 1}</td>
+                <td><select data-j="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
+                <td>
+                  <div class="ramo-combo">
+                    <input class="ramo-input" autocomplete="off" data-j="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
+                    <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
+                  </div>
+                </td>
+                <td class="num"><input type="number" min="0" max="44" data-j="${j}" data-f="2" value="${r[2]}" aria-label="Horas" style="width:68px"></td>
+                <td class="num">${hm((Number(r[2]) || 0) * 45)}</td>
+                <td class="no-print"><button type="button" data-del="${j}">Quitar</button></td>
               </tr>
             `).join('')}
           </tbody>
         </table>
-        <p id="nl65sum"></p>
       </div>
-      <div>
-        <h3>Tramo 35% (minutos semanales)</h3>
+      <div class="actions no-print">
+        <button id="row" type="button">+ Agregar curso</button>
+        <button id="addCurso" type="button">+ Curso</button>
+        <button id="manageCursos" type="button">Gestionar cursos</button>
+      </div>
+    </div>
+
+    <hr class="mod-sep">
+    ${modHeader('pie', 'Anexo PIE y horario', `${d.pie.length} ${d.pie.length === 1 ? 'bloque' : 'bloques'} · ${sumPIE(d)} HA`)}
+    <div id="mod-pie" class="mod-body" ${cPie ? 'hidden' : ''}>
+      <div class="scroll ${pieColsClass}">
         <table>
-          <thead><tr><th>Actividad</th><th class="num">Min</th><th class="num">Formato</th></tr></thead>
+          <thead><tr><th>Curso</th><th>Asignatura</th><th class="num">HA</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="no-print"></th></tr></thead>
           <tbody>
-            ${DETALLE_35.map((label, i) => `
+            ${d.pie.map((r, j) => `
               <tr>
-                <td>${esc(label)}</td>
-                <td class="num"><input type="number" min="0" step="5" data-nl35="${i}" value="${d.nl35[i] || 0}" style="width:74px"></td>
-                <td class="num muted">${hm(d.nl35[i] || 0)}</td>
+                <td><select data-pie="${j}" data-f="0">${opts(state.cursos, r[0])}</select></td>
+                <td>
+                  <div class="ramo-combo">
+                    <input class="ramo-input" autocomplete="off" data-pie="${j}" data-f="1" value="${esc(r[1])}" placeholder="Escribe o selecciona...">
+                    <button class="ramo-toggle no-print" type="button" aria-label="Mostrar asignaturas">▾</button>
+                  </div>
+                </td>
+                <td class="num"><input type="number" min="0" max="44" data-pie="${j}" data-f="2" value="${r[2]}" style="width:64px"></td>
+                <td><select data-pie="${j}" data-f="3">${opts(DIAS, r[3])}</select></td>
+                <td><input type="time" data-pie="${j}" data-f="4" value="${esc(r[4])}"></td>
+                <td><input type="time" data-pie="${j}" data-f="5" value="${esc(r[5])}"></td>
+                <td class="no-print"><button type="button" data-delpie="${j}">Quitar</button></td>
               </tr>
             `).join('')}
           </tbody>
         </table>
-        <p id="nl35sum"></p>
       </div>
+      <div class="actions no-print">
+        <button id="addpie" type="button">+ Agregar bloque PIE</button>
+      </div>
+      <div id="clash" role="status"></div>
     </div>
-    <p id="nltotsum"></p>
+
+    <hr class="mod-sep">
+    ${modHeader('distribucion', 'Distribución horaria', '', 'sumDistribucion')}
+    <div id="mod-distribucion" class="mod-body" ${cDist ? 'hidden' : ''}>
+      <div id="sum"></div>
+    </div>
+
+    <hr class="mod-sep">
+    ${modHeader('nolectivas', 'Detalle horas no lectivas (65% / 35%)', '', 'sumNoLectivas')}
+    <div id="mod-nolectivas" class="mod-body" ${cNl ? 'hidden' : ''}>
+      <div class="grid2">
+        <div>
+          <h3>Tramo 65% (minutos semanales)</h3>
+          <table>
+            <thead><tr><th>Actividad</th><th class="num">Min</th><th class="num">Formato</th></tr></thead>
+            <tbody>
+              ${DETALLE_65.map((label, i) => `
+                <tr>
+                  <td>${esc(label)}</td>
+                  <td class="num"><input type="number" min="0" step="5" data-nl65="${i}" value="${d.nl65[i] || 0}" style="width:74px"></td>
+                  <td class="num muted">${hm(d.nl65[i] || 0)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <p id="nl65sum"></p>
+        </div>
+        <div>
+          <h3>Tramo 35% (minutos semanales)</h3>
+          <table>
+            <thead><tr><th>Actividad</th><th class="num">Min</th><th class="num">Formato</th></tr></thead>
+            <tbody>
+              ${DETALLE_35.map((label, i) => `
+                <tr>
+                  <td>${esc(label)}</td>
+                  <td class="num"><input type="number" min="0" step="5" data-nl35="${i}" value="${d.nl35[i] || 0}" style="width:74px"></td>
+                  <td class="num muted">${hm(d.nl35[i] || 0)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <p id="nl35sum"></p>
+        </div>
+      </div>
+      <p id="nltotsum"></p>
+    </div>
 
     <div class="actions no-print">
       <button id="print" type="button">Imprimir o guardar PDF</button>
@@ -1390,6 +1481,25 @@ $('ficha').addEventListener('click', async e => {
   }
   const d = state.docentes[sel];
   if (!d) return;
+  if (b.id === 'expandAllMods') {
+    d.collapsedMods = [];
+    saveNow();
+    render();
+    return;
+  }
+  if (b.id === 'collapseAllMods') {
+    d.collapsedMods = [...MOD_KEYS];
+    saveNow();
+    render();
+    return;
+  }
+  if (b.dataset.mod) {
+    const mod = b.dataset.mod;
+    setModCollapsed(d, mod, !isModCollapsed(d, mod));
+    saveNow();
+    render();
+    return;
+  }
   if (b.id === 'print') { await triggerPrintWithPhotoSync(); return; }
   if (b.id === 'manageCursos') { openCursosModal(b); return; }
   if (b.id === 'addColegio') {
@@ -1448,6 +1558,7 @@ $('add').onclick = () => {
     a: [],
     x: 0,
     pie: [],
+    collapsedMods: [],
     hasPhoto: false
   });
   sel = state.docentes.push(nd) - 1;
@@ -1633,6 +1744,7 @@ async function migrateLegacyPhotos() {
 // Guía interactiva
 const PASOS = [
   ['#themePastel', 'Alterna entre el modo «Oscuro» actual y «Claro pastel» de bajo contraste.'],
+  ['#collapseAllMods', 'Recoge o expande todos los módulos de la ficha en un clic; cada módulo también tiene su propio botón «Recoger» / «Expandir».'],
   ['#q', 'Busca rápidamente a un docente por nombre o RUT en la lista.'],
   ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha con el colegio predeterminado.'],
   ['#foto', 'Opcional: sube una foto del docente (se comprime y guarda en IndexedDB sin saturar localStorage).'],
@@ -1648,7 +1760,7 @@ const PASOS = [
   ['#importJsonBtn', 'Importa un archivo JSON previo; verás una vista previa de coincidencias por RUT antes de fusionar o reemplazar.'],
   ['#restoreDemo', 'Restaura el docente de ejemplo si necesitas probar o reiniciar la lista.'],
   ['#clearList', 'Vacía toda la lista de docentes y sus fotos en IndexedDB (previa confirmación).'],
-  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia en modo claro con sincronización previa de foto.'],
+  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia en modo claro con todos los módulos expandidos.'],
   ['#rm', 'Elimina la ficha actual si ya no la necesitas; aparecerá una confirmación que permite cancelar.']
 ];
 let paso = -1;
