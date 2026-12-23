@@ -76,6 +76,7 @@ summary{cursor:pointer;color:var(--muted)}
 #tip{position:absolute;z-index:20;width:min(276px,calc(100vw - 16px));background:#22262b;color:#fff;border:3px solid #ff7a26;box-shadow:0 8px 24px #0006;border-radius:10px;padding:12px}
 #tip button{margin:8px 6px 0 0;background:#fff;color:#1f2328;border-color:#fff}
 .mark{outline:3px solid var(--board);outline-offset:2px}
+.print-header{display:none}
 
 .modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-backdrop[hidden]{display:none}
@@ -117,7 +118,47 @@ summary{cursor:pointer;color:var(--muted)}
   .ramo-input,.ramo-combo{min-width:160px}
   .actions button{flex:1 1 auto}
 }
-@media print{nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop{display:none!important}main{display:block;padding:0}.card{border:none;padding:0}.top-grid{display:block}}
+
+@page{size:A4 portrait;margin:8.5mm}
+@media print{
+  nav,header,button,.no-print,#tip,#ramoMenu,.modal-backdrop{display:none!important}
+  body{background:#fff!important;color:#111!important;font-size:9pt!important;line-height:1.22!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+  .card{border:none!important;padding:0!important;margin:0!important;box-shadow:none!important;background:#fff!important;overflow:visible!important}
+  .top-grid,.row>label>input,.row>label>select,.colegio-actions,.ramo-toggle{display:none!important}
+
+  .print-header{display:flex!important;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #e8590c;padding-bottom:6px;margin-bottom:7px}
+  .print-header img{width:46px;height:46px;object-fit:cover;border-radius:6px;border:1.5px solid #e8590c;flex-shrink:0}
+  .print-header-title{font-size:10.5pt;font-weight:700;color:#1f2328;margin:0 0 2px}
+  .print-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;font-size:8pt;color:#333;flex:1}
+  .print-meta span b{color:#111}
+
+  h2{font-size:9.3pt!important;margin:7px 0 3px!important;padding-bottom:2px!important;break-after:avoid}
+  h3{font-size:8.4pt!important;margin:4px 0 2px!important;break-after:avoid}
+
+  .row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px 8px!important;margin-bottom:4px!important}
+  .row>label{display:block!important;font-size:7.2pt!important;color:#57606a!important}
+  .row>label::after{content:attr(data-print-val);display:block;font-size:8.4pt;color:#111;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .colegio-box{display:block!important}
+
+  .scroll{overflow:visible!important}
+  table{font-size:7.9pt!important}
+  th,td{padding:2px 4px!important;border-bottom:1px solid #d0d7de!important}
+  tr{break-inside:avoid}
+
+  .print-cols-2{column-count:2;column-gap:12px}
+  .print-cols-2 table{break-inside:avoid}
+  .print-cols-3{column-count:3;column-gap:8px}
+  .print-cols-3 table{break-inside:avoid}
+
+  .kpi{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin:4px 0!important}
+  .kpi div{padding:3px 6px!important;background:#f6f8fa!important}
+  .kpi small{font-size:6.8pt!important}
+  .kpi strong{font-size:8.5pt!important}
+  .bar{height:9px!important;margin:4px 0!important}
+  .grid2{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  p{margin:2px 0!important;font-size:7.9pt!important}
+}
 </style>
 </head>
 <body>
@@ -141,6 +182,7 @@ summary{cursor:pointer;color:var(--muted)}
         <p><button id="add" type="button">+ Agregar docente</button></p>
       </nav>
     </div>
+    <div id="printHeader" class="print-header" aria-hidden="true"></div>
     <div id="ficha"></div>
   </section>
 </main>
@@ -313,7 +355,7 @@ const parseMin = t => {
 };
 const makeId = () => 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
-// --- Almacenamiento de fotos en IndexedDB (Opción 2) ---
+// --- Almacenamiento de fotos en IndexedDB ---
 let idbPromise = null;
 const fotoUrlCache = new Map();
 
@@ -412,7 +454,7 @@ const buildCompactState = () => ({
   ...state,
   docentes: state.docentes.map(d => {
     const copy = { ...d };
-    delete copy.f; // Nunca guardar base64 en localStorage
+    delete copy.f;
     return copy;
   })
 });
@@ -525,7 +567,6 @@ const normalizeDoc = d => {
   d.c = Math.min(44, Math.max(1, parseInt(d.c, 10) || 1));
   d.x = Math.max(0, Number(d.x) || 0);
 
-  // Migrar foto heredada en base64 si venía de localStorage o JSON
   const legacy = safeImg(d.f);
   if (legacy) {
     pendingLegacyPhotos.set(d.id, legacy);
@@ -695,16 +736,76 @@ const pieMin = d => d.pie.reduce((s, r) => {
   return s + (e !== null && sa !== null && sa > e ? sa - e : 0);
 }, 0);
 
+function renderPrintHeader(d, photoUrl = '') {
+  const el = $('printHeader');
+  if (!el || !d) return;
+  const fecha = new Date().toLocaleDateString('es-CL');
+  const imgHtml = d.hasPhoto && photoUrl
+    ? `<img src="${esc(photoUrl)}" alt="Foto de ${esc(d.n || 'docente')}">`
+    : '';
+  el.innerHTML = `
+    ${imgHtml}
+    <div style="flex:1;min-width:0">
+      <p class="print-header-title">${esc(d.n || 'Docente sin nombre')}</p>
+      <div class="print-meta">
+        <span><b>RUT:</b> ${esc(d.rut || '—')}</span>
+        <span><b>Colegio:</b> ${esc(d.colegio || state.colegioDefault || '—')}</span>
+        <span><b>Contrato:</b> ${d.c} h (${esc(d.t || '—')})</span>
+        <span><b>Jefatura:</b> ${esc(d.jefatura || '—')}</span>
+        <span><b>Estamento:</b> ${esc(d.estamento || '—')}</span>
+        <span><b>Emitido:</b> ${esc(fecha)}</span>
+      </div>
+    </div>
+  `;
+}
+
+function syncPrintValues(d) {
+  const ficha = $('ficha');
+  if (!ficha || !d) return;
+  ficha.querySelectorAll('label[data-k]').forEach(lbl => {
+    const k = lbl.dataset.k;
+    const val = d[k];
+    lbl.setAttribute('data-print-val', val === undefined || val === null || String(val).trim() === '' ? '—' : String(val));
+  });
+  const colLbl = ficha.querySelector('label[data-print-colegio]');
+  if (colLbl) {
+    colLbl.setAttribute('data-print-val', d.colegio && d.colegio.trim() ? d.colegio : '—');
+  }
+}
+
 async function hydratePhotos(seq) {
-  const docsWithPhoto = state.docentes.filter(d => d.hasPhoto);
-  if (!docsWithPhoto.length) return;
-  await Promise.all(docsWithPhoto.map(async d => {
-    const url = await getFotoObjectUrl(d.id);
+  const d = state.docentes[sel];
+  const docsWithPhoto = state.docentes.filter(doc => doc.hasPhoto);
+  if (!docsWithPhoto.length) {
+    if (d) renderPrintHeader(d, '');
+    return;
+  }
+  await Promise.all(docsWithPhoto.map(async doc => {
+    const url = await getFotoObjectUrl(doc.id);
     if (seq !== renderSeq || !url) return;
-    document.querySelectorAll(`img[data-doc-foto="${d.id}"]`).forEach(img => {
+    document.querySelectorAll(`img[data-doc-foto="${doc.id}"]`).forEach(img => {
       if (img.src !== url) img.src = url;
     });
+    if (d && d.id === doc.id) renderPrintHeader(d, url);
   }));
+}
+
+async function triggerPrintWithPhotoSync() {
+  const d = state.docentes[sel];
+  if (d && d.hasPhoto) {
+    const url = await getFotoObjectUrl(d.id);
+    renderPrintHeader(d, url);
+    const img = $('printHeader')?.querySelector('img');
+    if (img && !img.complete) {
+      await new Promise(resolve => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+        setTimeout(resolve, 600);
+      });
+    }
+  }
+  armed = false;
+  window.print();
 }
 
 function list() {
@@ -811,10 +912,13 @@ function render() {
   const d = state.docentes[sel];
   if (!d) {
     $('fotoBox').innerHTML = '';
+    $('printHeader').innerHTML = '';
     $('ficha').innerHTML = '<p>Agrega un docente para comenzar.</p>';
     return;
   }
   const cachedUrl = d.hasPhoto ? (fotoUrlCache.get(d.id) || '') : '';
+  renderPrintHeader(d, cachedUrl);
+
   $('fotoBox').innerHTML = `
     <div class="row" style="margin-bottom:4px">
       ${d.hasPhoto ? `<img class="foto" data-doc-foto="${esc(d.id)}" src="${esc(cachedUrl)}" alt="Foto de ${esc(d.n)}">` : ''}
@@ -826,20 +930,23 @@ function render() {
 
   const esPredeterminado = Boolean(d.colegio && d.colegio === state.colegioDefault);
   const cursosJefatura = state.cursos.filter(c => c !== 'Jefatura');
+  const cargaColsClass = d.a.length > 10 ? 'print-cols-3' : (d.a.length > 5 ? 'print-cols-2' : '');
+  const pieColsClass = d.pie.length > 5 ? 'print-cols-2' : '';
+
   $('ficha').innerHTML = `
     <h2>Datos del docente</h2>
     <div class="row">
-      <label style="flex:2;min-width:200px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
-      <label style="flex:1;min-width:120px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
-      <label style="flex:1;min-width:120px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
-      <label style="flex:1;min-width:160px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
+      <label data-k="n" style="flex:2;min-width:200px">Nombre completo<input data-k="n" placeholder="Ej.: Ana María Soto Rojas" value="${esc(d.n)}"></label>
+      <label data-k="rut" style="flex:1;min-width:120px">RUT<input data-k="rut" placeholder="12.345.678-9" value="${esc(d.rut || '')}"></label>
+      <label data-k="estamento" style="flex:1;min-width:120px">Estamento<input data-k="estamento" placeholder="Ej.: Docente" value="${esc(d.estamento || '')}"></label>
+      <label data-k="correo" style="flex:1;min-width:160px">Correo<input data-k="correo" type="email" placeholder="Ej.: nombre@colegio.cl" value="${esc(d.correo || '')}"></label>
     </div>
     <div class="row">
-      <label style="flex:1;min-width:160px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
-      <label style="flex:1;min-width:140px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
-      <label style="flex:1;min-width:140px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
+      <label data-k="titulo" style="flex:1;min-width:160px">Título<input data-k="titulo" placeholder="Ej.: Profesor(a) de Estado" value="${esc(d.titulo || '')}"></label>
+      <label data-k="mencion" style="flex:1;min-width:140px">Mención<input data-k="mencion" placeholder="Ej.: Matemáticas" value="${esc(d.mencion || '')}"></label>
+      <label data-k="asistente" style="flex:1;min-width:140px">Asistente<input data-k="asistente" placeholder="Ej.: Sí / No o nombre" value="${esc(d.asistente || '')}"></label>
       <div class="colegio-box">
-        <label>Colegio<select data-k="colegio">${opts(state.colegios, d.colegio || '', true)}</select></label>
+        <label data-print-colegio="1">Colegio<select data-k="colegio">${opts(state.colegios, d.colegio || '', true)}</select></label>
         <div class="colegio-actions no-print">
           <label class="check-inline" title="Usar siempre este colegio en nuevos docentes">
             <input id="colegioSiempre" type="checkbox" ${esPredeterminado ? 'checked' : ''}>Usar siempre
@@ -849,15 +956,15 @@ function render() {
       </div>
     </div>
     <div class="row">
-      <label style="flex:0 1 130px">Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
-      <label style="flex:0 1 150px">Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
-      <label style="flex:0 1 150px">Jefatura<select data-k="jefatura">${opts(cursosJefatura, d.jefatura || '', true)}</select></label>
-      <label style="flex:0 1 130px">Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
-      <label style="flex:1;min-width:160px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
+      <label data-k="c" style="flex:0 1 130px">Horas contrato (1–44)<input data-k="c" type="number" min="1" max="44" value="${d.c}"></label>
+      <label data-k="t" style="flex:0 1 150px">Tipo de contrato<select data-k="t">${opts(TIPOS, d.t)}</select></label>
+      <label data-k="jefatura" style="flex:0 1 150px">Jefatura<select data-k="jefatura">${opts(cursosJefatura, d.jefatura || '', true)}</select></label>
+      <label data-k="x" style="flex:0 1 130px">Hr. adicionales<input data-k="x" type="number" min="0" step="1" value="${d.x}"></label>
+      <label data-k="xm" style="flex:1;min-width:160px">Motivo horas adicionales<input data-k="xm" placeholder="Ej.: Jefatura / Reemplazo" value="${esc(d.xm || '')}"></label>
     </div>
 
     <h2>Carga de cursos y asignaturas</h2>
-    <div class="scroll">
+    <div class="scroll ${cargaColsClass}">
       <table>
         <thead><tr><th>Nº</th><th>Curso</th><th>Asignatura</th><th class="num">Hr. ped.</th><th class="num">Hr. cron.</th><th class="no-print"></th></tr></thead>
         <tbody>
@@ -886,7 +993,7 @@ function render() {
     </div>
 
     <h2>Anexo PIE y horario</h2>
-    <div class="scroll">
+    <div class="scroll ${pieColsClass}">
       <table>
         <thead><tr><th>Curso</th><th>Asignatura</th><th class="num">HA</th><th>Día</th><th>Entrada</th><th>Salida</th><th class="no-print"></th></tr></thead>
         <tbody>
@@ -959,6 +1066,7 @@ function render() {
       <button id="rm" type="button">Eliminar docente</button>
     </div>
   `;
+  syncPrintValues(d);
   summary();
   clashes();
   hydratePhotos(seq);
@@ -1052,6 +1160,8 @@ $('ficha').addEventListener('input', e => {
         $('colegioSiempre').checked = Boolean(el.value && el.value === state.colegioDefault);
       }
     }
+    syncPrintValues(d);
+    renderPrintHeader(d, fotoUrlCache.get(d.id) || '');
   } else if (j !== undefined) {
     d.a[+j][+f] = f === '2' ? Math.max(0, parseInt(raw, 10) || 0) : el.value;
     if (f === '2') {
@@ -1086,6 +1196,8 @@ $('ficha').addEventListener('change', e => {
   if (el.dataset.k === 'c') {
     d.c = Math.min(44, Math.max(1, parseInt(el.value, 10) || 1));
     el.value = d.c;
+    syncPrintValues(d);
+    renderPrintHeader(d, fotoUrlCache.get(d.id) || '');
     saveNow();
     summary();
     return;
@@ -1112,7 +1224,7 @@ $('ficha').addEventListener('click', async e => {
   }
   const d = state.docentes[sel];
   if (!d) return;
-  if (b.id === 'print') { armed = false; return print(); }
+  if (b.id === 'print') { await triggerPrintWithPhotoSync(); return; }
   if (b.id === 'manageCursos') { openCursosModal(b); return; }
   if (b.id === 'addColegio') {
     const nombre = prompt('Nombre del nuevo colegio:');
@@ -1179,7 +1291,7 @@ $('add').onclick = () => {
   render();
 };
 
-// Exportar / Importar JSON (incluye fotos desde IndexedDB)
+// Exportar / Importar JSON
 $('exportJson').onclick = async () => {
   const docentesExport = await Promise.all(state.docentes.map(async d => {
     const out = { ...d };
@@ -1273,7 +1385,7 @@ const PASOS = [
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
   ['#exportJson', 'Exporta un respaldo en JSON incluyendo las fotos recuperadas desde IndexedDB.'],
   ['#importJsonBtn', 'Importa un archivo JSON previo para recuperar o cargar datos en otro equipo.'],
-  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia sin botones ni barra lateral.'],
+  ['#print', 'Usa «Imprimir o guardar PDF» para obtener la ficha limpia con sincronización previa de foto.'],
   ['#rm', 'Elimina la ficha actual si ya no la necesitas; aparecerá una confirmación que permite cancelar.']
 ];
 let paso = -1;
