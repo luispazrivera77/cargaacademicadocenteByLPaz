@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carga académica docente</title>
 <style>
-:root{--bg:#f2f3f4;--card:#fff;--ink:#1f2328;--muted:#57606a;--line:#c4c8cd;--board:#e8590c;--chalk:#2f343b;--sky:#9aa1a9;--bad:#b00020;--ok:#1a7f37;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#141619;--card:#22262b;--ink:#f3f4f5;--muted:#a8b0b9;--line:#474d55;--board:#ff7a26;--chalk:#d0d7de;--sky:#6e7681;--bad:#ff8f9c;--ok:#56d364;color-scheme:dark}}
+:root{--bg:#ece7e1;--card:#f6f3ef;--ink:#3b4048;--muted:#6a717c;--line:#d4cdc4;--board:#d97b48;--chalk:#4d535d;--sky:#9aa6b2;--bad:#a84b56;--ok:#3d7a58;color-scheme:light}
+:root[data-theme="dark"]{--bg:#141619;--card:#22262b;--ink:#f3f4f5;--muted:#a8b0b9;--line:#474d55;--board:#ff7a26;--chalk:#d0d7de;--sky:#6e7681;--bad:#ff8f9c;--ok:#56d364;color-scheme:dark}
+:root[data-theme="pastel"]{--bg:#ece7e1;--card:#f6f3ef;--ink:#3b4048;--muted:#6a717c;--line:#d4cdc4;--board:#d97b48;--chalk:#4d535d;--sky:#9aa6b2;--bad:#a84b56;--ok:#3d7a58;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Trebuchet MS",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Trebuchet MS",system-ui,sans-serif;transition:background-color .2s ease,color .2s ease}
 header{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;background:#22262b;color:#fff;border-bottom:4px solid var(--board);animation:respiracionBarra 5s ease-in-out infinite}
 @keyframes respiracionBarra{
   0%,100%{border-bottom-color:var(--board);box-shadow:0 2px 6px rgba(255,122,38,.12)}
@@ -20,9 +21,12 @@ header .sub{font-size:.82rem;color:#c4c8cd}
 .storage-pill{font-size:.78rem;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.22);color:#d0d7de}
 .storage-pill.warn{border-color:#ff8f9c;color:#ff8f9c;background:rgba(176,0,32,.25)}
 .header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.theme-group{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.22);border-radius:5px;overflow:hidden;background:rgba(255,255,255,.05)}
+.theme-group button{border:none;border-radius:0;background:transparent;color:#d8dee6;padding:5px 9px;font-size:.78rem;min-height:auto}
+.theme-group button[aria-pressed="true"]{background:var(--board);color:#1f2328;font-weight:bold}
 #guia{background:#ff7a26;border-color:#ff7a26;color:#1f2328;font-weight:bold}
 main{display:grid;grid-template-columns:1fr;gap:14px;padding:16px;max-width:960px;margin:auto}
-.storage-alert{border:1px solid var(--bad);background:rgba(176,0,32,.1);color:var(--bad);border-radius:6px;padding:10px 14px;font-size:.9rem;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.storage-alert{border:1px solid var(--bad);background:rgba(168,75,86,.12);color:var(--bad);border-radius:6px;padding:10px 14px;font-size:.9rem;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .storage-alert[hidden]{display:none}
 .top-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.4fr);gap:14px;align-items:start;margin-bottom:8px}
 nav{background:rgba(128,128,128,.04);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
@@ -31,11 +35,11 @@ nav{background:rgba(128,128,128,.04);border:1px solid var(--line);border-radius:
 nav button{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-width:170px;flex:1 1 190px;margin-top:0;text-align:left}
 nav p{margin:8px 0 0}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
-input:focus,select:focus,textarea:focus{outline:none;border-color:#f59f00;box-shadow:0 0 0 3px rgba(245,159,0,.35)}
-@media(prefers-color-scheme:dark){input:focus,select:focus,textarea:focus{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.35)}}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#d98a4e;box-shadow:0 0 0 3px rgba(217,138,78,.26)}
+:root[data-theme="dark"] input:focus,:root[data-theme="dark"] select:focus,:root[data-theme="dark"] textarea:focus{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.35)}
 button{cursor:pointer}
 button:hover{border-color:var(--board)}
-button.danger-soft{color:var(--bad);border-color:rgba(176,0,32,.4)}
+button.danger-soft{color:var(--bad);border-color:rgba(168,75,86,.45)}
 
 nav button[aria-current=true]{border-color:var(--board);border-left:6px solid var(--board)}
 nav button span:first-of-type{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -64,7 +68,7 @@ th{font-weight:bold;background:rgba(128,128,128,.08)}
 .ramo-toggle:hover{color:var(--board)}
 #ramoMenu{position:fixed;z-index:40;max-height:220px;overflow-y:auto;background:var(--card);border:1px solid var(--board);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:4px}
 #ramoMenu button{display:block;width:100%;text-align:left;border:none;border-radius:4px;padding:7px 10px;background:transparent;color:var(--ink)}
-#ramoMenu button:hover,#ramoMenu button.active{background:rgba(232,89,12,.14);color:var(--ink)}
+#ramoMenu button:hover,#ramoMenu button.active{background:rgba(217,123,72,.16);color:var(--ink)}
 #ramoMenu .ramo-empty{padding:8px 10px;color:var(--muted);font-size:.86rem}
 .bar{display:flex;height:24px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -99,7 +103,9 @@ summary{cursor:pointer;color:var(--muted)}
   header h1{font-size:1.08rem;width:100%;margin-right:0}
   header .sub{font-size:.78rem;width:100%}
   .header-actions{width:100%;flex-wrap:wrap;gap:6px}
-  .header-actions button{flex:1 1 calc(50% - 6px);min-width:0;padding:6px 6px;font-size:.78rem;white-space:nowrap;min-height:34px}
+  .theme-group{width:100%}
+  .theme-group button{flex:1 1 50%;min-height:34px}
+  .header-actions button:not(.theme-group button){flex:1 1 calc(50% - 6px);min-width:0;padding:6px 6px;font-size:.78rem;white-space:nowrap;min-height:34px}
   main{padding:10px;gap:10px}
   .card{padding:12px;border-radius:6px}
   .top-grid{grid-template-columns:1fr;gap:10px}
@@ -173,6 +179,10 @@ summary{cursor:pointer;color:var(--muted)}
   <span class="sub">LPaz · WhatsApp +56 9 4152 4196</span>
   <span id="storageStatus" class="storage-pill" role="status">Guardado local activo</span>
   <div class="header-actions">
+    <div class="theme-group" role="group" aria-label="Modo de color">
+      <button id="themeDark" type="button" data-theme="dark" aria-pressed="true">Oscuro</button>
+      <button id="themePastel" type="button" data-theme="pastel" aria-pressed="false">Claro pastel</button>
+    </div>
     <button id="exportJson" type="button">Exportar JSON</button>
     <button id="importJsonBtn" type="button">Importar JSON</button>
     <input id="importJsonFile" type="file" accept="application/json" hidden>
@@ -223,6 +233,28 @@ summary{cursor:pointer;color:var(--muted)}
 </div>
 
 <script>
+const THEME_KEY = 'carga_docente_theme_v1';
+const applyTheme = mode => {
+  const theme = mode === 'pastel' ? 'pastel' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  document.querySelectorAll('.theme-group button[data-theme]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.theme === theme));
+  });
+};
+(() => {
+  let savedTheme = 'dark';
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    if (t === 'pastel' || t === 'dark') savedTheme = t;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) savedTheme = 'pastel';
+  } catch (e) {}
+  applyTheme(savedTheme);
+})();
+document.querySelectorAll('.theme-group button[data-theme]').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+});
+
 const RESUMEN = [[1, 1, 45, 4, 11, 7, 4], [2, 2, 90, 8, 22, 14, 8], [3, 3, 135, 12, 33, 21, 12], [4, 3, 135, 16, 89, 58, 31], [5, 4, 180, 20, 100, 65, 35], [6, 5, 225, 25, 110, 72, 38], [7, 6, 270, 29, 121, 79, 42], [8, 7, 315, 33, 132, 86, 46], [9, 8, 360, 37, 143, 93, 50], [10, 9, 405, 41, 154, 100, 54], [11, 10, 450, 45, 165, 107, 58], [12, 10, 450, 49, 221, 144, 77], [13, 11, 495, 53, 232, 151, 81], [14, 12, 540, 57, 243, 158, 85], [15, 13, 585, 61, 254, 165, 89], [16, 14, 630, 65, 265, 172, 93], [17, 15, 675, 70, 275, 179, 96], [18, 16, 720, 74, 286, 186, 100], [19, 16, 720, 78, 342, 222, 120], [20, 17, 765, 82, 353, 229, 124], [21, 18, 810, 86, 364, 237, 127], [22, 19, 855, 90, 375, 244, 131], [23, 20, 900, 94, 386, 251, 135], [24, 21, 945, 98, 397, 258, 139], [25, 22, 990, 102, 408, 265, 143], [26, 22, 990, 106, 464, 302, 162], [27, 23, 1035, 110, 475, 309, 166], [28, 24, 1080, 115, 485, 315, 170], [29, 25, 1125, 119, 496, 322, 174], [30, 26, 1170, 123, 507, 330, 177], [31, 27, 1215, 127, 518, 337, 181], [32, 28, 1260, 131, 529, 344, 185], [33, 29, 1305, 135, 540, 351, 189], [34, 29, 1305, 139, 596, 387, 209], [35, 30, 1350, 143, 607, 395, 212], [36, 31, 1395, 147, 618, 402, 216], [37, 32, 1440, 151, 629, 409, 220], [38, 33, 1485, 155, 640, 416, 224], [39, 34, 1530, 160, 650, 422, 228], [40, 35, 1575, 164, 661, 430, 231], [41, 35, 1575, 168, 717, 466, 251], [42, 36, 1620, 172, 728, 473, 255], [43, 37, 1665, 176, 739, 480, 259], [44, 38, 1710, 180, 750, 488, 262]];
 const PARALELOS = ["A", "B", "C"];
 const CURSOS_BASICA = Array.from({ length: 8 }, (_, i) =>
@@ -1573,6 +1605,7 @@ async function migrateLegacyPhotos() {
 
 // Guía interactiva
 const PASOS = [
+  ['#themePastel', 'Alterna entre el modo «Oscuro» actual y «Claro pastel» de bajo contraste.'],
   ['#q', 'Busca rápidamente a un docente por nombre o RUT en la lista.'],
   ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha con el colegio predeterminado.'],
   ['#foto', 'Opcional: sube una foto del docente (se comprime y guarda en IndexedDB sin saturar localStorage).'],
