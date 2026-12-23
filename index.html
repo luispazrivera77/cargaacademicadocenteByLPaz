@@ -95,16 +95,23 @@ summary{cursor:pointer;color:var(--muted)}
 #tip button{margin:8px 6px 0 0;background:#fff;color:#1f2328;border-color:#fff}
 .mark{outline:3px solid var(--board);outline-offset:2px}
 .print-header{display:none}
+#toast{position:fixed;right:16px;bottom:16px;z-index:60;background:#22262b;color:#fff;border:1px solid var(--board);border-left:5px solid var(--ok);border-radius:6px;padding:10px 14px;font-size:.88rem;box-shadow:0 8px 24px rgba(0,0,0,.32);opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease;pointer-events:none;max-width:min(360px,calc(100vw - 32px))}
+#toast.show{opacity:1;transform:translateY(0)}
 
 .modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-backdrop[hidden]{display:none}
-.modal-box{width:min(460px,100%);max-height:85vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--board);border-radius:8px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.modal-box{width:min(620px,100%);max-height:85vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--board);border-radius:8px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .modal-head h3{margin:0;font-size:1.05rem;border:none;background:none;padding:0}
 .cursos-list{overflow-y:auto;display:grid;gap:6px;margin:8px 0}
 .curso-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:rgba(128,128,128,.04)}
 .curso-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curso-item input[type="text"]{flex:1;min-width:0;padding:4px 8px}
 .curso-item button{padding:3px 8px;min-height:30px;font-size:.82rem}
+.default-badge{font-size:.74rem;padding:2px 6px;border-radius:999px;background:var(--sec-tint);border:1px solid var(--board);color:var(--board);white-space:nowrap;font-weight:bold}
+.colegios-summary{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.colegios-summary h4{margin:0 0 6px;font-size:.92rem}
+.colegio-stat-pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(128,128,128,.04)}
 
 @media(max-width:720px){
   header{padding:10px 12px;gap:8px}
@@ -143,7 +150,7 @@ summary{cursor:pointer;color:var(--muted)}
 @page{size:A4 portrait;margin:8.5mm}
 @media print{
   :root,:root[data-theme="dark"],:root[data-theme="pastel"]{--bg:#ffffff;--card:#ffffff;--ink:#1f2328;--muted:#57606a;--line:#cbd2d9;--board:#c86d51;--sec-tint:#f6f3ef;--chalk:#4d535d;--sky:#8fa3b0;--bad:#9f2a38;--ok:#256b45;color-scheme:light!important}
-  nav,header,button,.no-print,.mod-toolbar,.mod-toggle,.mod-summary-pill,#tip,#ramoMenu,.modal-backdrop,.storage-alert{display:none!important}
+  nav,header,button,.no-print,.mod-toolbar,.mod-toggle,.mod-summary-pill,#tip,#toast,#ramoMenu,.modal-backdrop,.storage-alert{display:none!important}
   .mod-body{display:block!important}
   body{background:#ffffff!important;color:#1f2328!important;font-size:9pt!important;line-height:1.22!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   main{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
@@ -232,6 +239,7 @@ summary{cursor:pointer;color:var(--muted)}
 </main>
 
 <div id="ramoMenu" role="listbox" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="cursosModal" class="modal-backdrop" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cursosModalTitle">
@@ -245,6 +253,40 @@ summary{cursor:pointer;color:var(--muted)}
     </div>
     <p class="muted" style="margin:2px 0 6px">Usa ↑ / ↓ para reordenar. Puedes eliminar cursos personalizados.</p>
     <div id="cursosModalList" class="cursos-list"></div>
+  </div>
+</div>
+
+<div id="ramosModal" class="modal-backdrop" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="ramosModalTitle">
+    <div class="modal-head">
+      <h3 id="ramosModalTitle">Asignaturas personalizadas</h3>
+      <button id="cerrarRamosModal" type="button">Cerrar</button>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <input id="nuevoRamoInput" type="text" placeholder="Ej.: Robótica Educativa, Taller Debate" style="flex:1;min-width:0">
+      <button id="guardarNuevoRamo" type="button">+ Agregar</button>
+    </div>
+    <p class="muted" style="margin:2px 0 6px">Renombra o elimina asignaturas fuera del catálogo base. Los cambios se aplican a las fichas de docentes.</p>
+    <div id="ramosModalList" class="cursos-list"></div>
+  </div>
+</div>
+
+<div id="colegiosModal" class="modal-backdrop" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="colegiosModalTitle">
+    <div class="modal-head">
+      <h3 id="colegiosModalTitle">Gestionar colegios</h3>
+      <button id="cerrarColegiosModal" type="button">Cerrar</button>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <input id="nuevoColegioInput" type="text" placeholder="Ej.: Colegio Gabriela Mistral" style="flex:1;min-width:0">
+      <button id="guardarNuevoColegio" type="button">+ Agregar</button>
+    </div>
+    <p class="muted" style="margin:2px 0 6px">Renombra colegios, define el predeterminado para nuevos docentes o elimina los que ya no uses.</p>
+    <div id="colegiosModalList" class="cursos-list"></div>
+    <div class="colegios-summary">
+      <h4>Resumen por colegio</h4>
+      <div id="colegiosSummaryTable" class="scroll"></div>
+    </div>
   </div>
 </div>
 
@@ -366,6 +408,8 @@ const RAMOS_BASE = dedupeSort([
   "Geometría 3D", "Filosofía política", "Lectura y escritura especializada",
   "Ciencias Naturales", "Consejo de Curso", "Orientación"
 ]);
+const BASE_RAMOS_KEYS = new Set(RAMOS_BASE.map(normKey));
+const isCustomRamo = r => !BASE_RAMOS_KEYS.has(normKey(r));
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const TIPOS = ["Indefinido", "Honorario", "Contrata", "Reemplazo"];
@@ -424,6 +468,17 @@ const parseMin = t => {
   return h * 60 + m;
 };
 const makeId = () => 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+let toastTimer = null;
+function showToast(msg, isWarn = false) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.borderLeftColor = isWarn ? 'var(--bad)' : 'var(--ok)';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
 
 // --- Almacenamiento de fotos en IndexedDB ---
 let idbPromise = null;
@@ -647,7 +702,19 @@ try {
 
 const ensureColegioEnLista = nombre => {
   const limpio = String(nombre || '').trim();
-  if (limpio && !state.colegios.includes(limpio)) state.colegios.push(limpio);
+  if (!limpio) return { added: false, name: '' };
+  const key = normKey(limpio);
+  const existing = state.colegios.find(c => normKey(c) === key);
+  if (existing) return { added: false, name: existing };
+  state.colegios.push(limpio);
+  return { added: true, name: limpio };
+};
+
+const replaceColegioInDocs = (oldName, newName) => {
+  const oldKey = normKey(oldName);
+  state.docentes.forEach(d => {
+    if (normKey(d.colegio) === oldKey) d.colegio = newName;
+  });
 };
 
 const ensureCursoEnLista = nombre => {
@@ -660,12 +727,26 @@ const ensureCursoEnLista = nombre => {
 };
 
 const ensureRamoEnLista = nombre => {
-  if (!isValidRamo(nombre)) return;
+  if (!isValidRamo(nombre)) return { added: false, name: '' };
   const limpio = formatRamoTitle(nombre);
   const key = normKey(limpio);
   if (!state.ramos.some(r => normKey(r) === key)) {
     state.ramos = dedupeSort([...state.ramos, limpio]);
+    return { added: true, name: limpio };
   }
+  return { added: false, name: limpio };
+};
+
+const replaceRamoInDocs = (oldName, newName) => {
+  const oldKey = normKey(oldName);
+  state.docentes.forEach(d => {
+    (d.a || []).forEach(r => {
+      if (normKey(r[1]) === oldKey) r[1] = newName;
+    });
+    (d.pie || []).forEach(r => {
+      if (normKey(r[1]) === oldKey) r[1] = newName;
+    });
+  });
 };
 
 const normalizeDoc = d => {
@@ -738,6 +819,8 @@ saveNow();
 let sel = 0;
 let armed = false;
 let lastCursosTrigger = null;
+let lastRamosTrigger = null;
+let lastColegiosTrigger = null;
 let renderSeq = 0;
 
 const isModCollapsed = (d, mod) => Array.isArray(d?.collapsedMods) && d.collapsedMods.includes(mod);
@@ -779,7 +862,7 @@ function openRamoMenu(input, showAll = false) {
   if (!items.length) {
     const sug = formatRamoTitle(input.value);
     const nota = isValidRamo(sug)
-      ? `Al salir se agregará "${esc(sug)}".`
+      ? `Presiona Enter o sal del campo para agregar "${esc(sug)}".`
       : 'Escribe al menos 4 caracteres para agregar una asignatura nueva.';
     ramoMenu.innerHTML = `<div class="ramo-empty">Sin coincidencias. ${nota}</div>`;
   } else {
@@ -820,6 +903,43 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); });
 window.addEventListener('scroll', () => { if (activeRamoInput && !ramoMenu.hidden) positionRamoMenu(activeRamoInput); }, true);
+
+const sumHA = d => d.a.reduce((s, r) => s + (Number(r[2]) || 0), 0);
+const sumPIE = d => d.pie.reduce((s, r) => s + (Number(r[2]) || 0), 0);
+const totalLectivas = d => sumHA(d) + sumPIE(d);
+const pieMin = d => d.pie.reduce((s, r) => {
+  const e = parseMin(r[4]), sa = parseMin(r[5]);
+  return s + (e !== null && sa !== null && sa > e ? sa - e : 0);
+}, 0);
+
+function getColegiosStats() {
+  const stats = new Map();
+  state.colegios.forEach(c => {
+    stats.set(normKey(c), { nombre: c, docentes: 0, horasContrato: 0, ha: 0 });
+  });
+  let totalDocentes = 0;
+  let totalContrato = 0;
+  let totalHa = 0;
+
+  state.docentes.forEach(d => {
+    const col = (d.colegio || '').trim() || 'Sin colegio';
+    const key = normKey(col);
+    if (!stats.has(key)) {
+      stats.set(key, { nombre: col, docentes: 0, horasContrato: 0, ha: 0 });
+    }
+    const entry = stats.get(key);
+    const contrato = Math.max(0, Number(d.c) || 0);
+    const ha = totalLectivas(d);
+    entry.docentes += 1;
+    entry.horasContrato += contrato;
+    entry.ha += ha;
+    totalDocentes += 1;
+    totalContrato += contrato;
+    totalHa += ha;
+  });
+
+  return { rows: [...stats.values()], totalDocentes, totalContrato, totalHa };
+}
 
 // Modal para gestionar cursos
 function renderCursosModal() {
@@ -889,13 +1009,254 @@ $('cursosModalList').addEventListener('click', e => {
   render();
 });
 
-const sumHA = d => d.a.reduce((s, r) => s + (Number(r[2]) || 0), 0);
-const sumPIE = d => d.pie.reduce((s, r) => s + (Number(r[2]) || 0), 0);
-const totalLectivas = d => sumHA(d) + sumPIE(d);
-const pieMin = d => d.pie.reduce((s, r) => {
-  const e = parseMin(r[4]), sa = parseMin(r[5]);
-  return s + (e !== null && sa !== null && sa > e ? sa - e : 0);
-}, 0);
+// Modal para gestionar asignaturas personalizadas
+function renderRamosModal() {
+  const listEl = $('ramosModalList');
+  if (!listEl) return;
+  const customRamos = state.ramos.filter(isCustomRamo);
+  if (!customRamos.length) {
+    listEl.innerHTML = '<p class="muted" style="margin:6px 0">No hay asignaturas personalizadas registradas. Agrega una arriba o escribe una nueva en la tabla con Enter.</p>';
+    return;
+  }
+  listEl.innerHTML = customRamos.map((r, idx) => `
+    <div class="curso-item" data-ramo-row="${idx}">
+      <input type="text" value="${esc(r)}" data-old-ramo="${esc(r)}" aria-label="Nombre de asignatura personalizada ${esc(r)}">
+      <button type="button" data-ract="rename" data-ramo="${esc(r)}">Renombrar</button>
+      <button type="button" data-ract="del" data-ramo="${esc(r)}" class="bad">Eliminar</button>
+    </div>
+  `).join('');
+}
+
+function openRamosModal(triggerEl = null) {
+  lastRamosTrigger = triggerEl || document.activeElement;
+  renderRamosModal();
+  $('ramosModal').hidden = false;
+  $('nuevoRamoInput').focus();
+}
+
+function closeRamosModal() {
+  $('ramosModal').hidden = true;
+  if (lastRamosTrigger && typeof lastRamosTrigger.focus === 'function') lastRamosTrigger.focus();
+  lastRamosTrigger = null;
+}
+
+$('cerrarRamosModal').onclick = closeRamosModal;
+$('ramosModal').addEventListener('click', e => {
+  if (e.target === $('ramosModal')) closeRamosModal();
+});
+$('guardarNuevoRamo').onclick = () => {
+  const raw = $('nuevoRamoInput').value.trim();
+  if (!raw) return;
+  if (!isValidRamo(raw)) {
+    showToast('Usa al menos 4 caracteres para agregar una asignatura.', true);
+    return;
+  }
+  const res = ensureRamoEnLista(raw);
+  $('nuevoRamoInput').value = '';
+  saveNow();
+  renderRamosModal();
+  render();
+  showToast(res.added ? `Asignatura agregada: ${res.name}` : `Ya existe en el listado: ${res.name}`, !res.added);
+};
+$('nuevoRamoInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('guardarNuevoRamo').click();
+  }
+});
+$('ramosModalList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ract]');
+  if (!b) return;
+  const oldName = b.dataset.ramo;
+  const act = b.dataset.ract;
+  if (act === 'rename') {
+    const input = b.closest('.curso-item')?.querySelector('input[type="text"]');
+    const candidate = (input ? input.value : '').trim();
+    if (!isValidRamo(candidate)) {
+      showToast('Usa al menos 4 caracteres para renombrar la asignatura.', true);
+      return;
+    }
+    const newName = formatRamoTitle(candidate);
+    const oldKey = normKey(oldName);
+    const newKey = normKey(newName);
+    if (oldKey !== newKey && state.ramos.some(r => normKey(r) === newKey)) {
+      showToast(`Ya existe una asignatura llamada "${newName}".`, true);
+      return;
+    }
+    state.ramos = dedupeSort(state.ramos.map(r => (normKey(r) === oldKey ? newName : r)));
+    replaceRamoInDocs(oldName, newName);
+    saveNow();
+    renderRamosModal();
+    render();
+    showToast(`Asignatura renombrada: ${newName}`);
+  } else if (act === 'del') {
+    if (!confirm(`¿Eliminar la asignatura personalizada "${oldName}" del listado?`)) return;
+    const oldKey = normKey(oldName);
+    state.ramos = state.ramos.filter(r => normKey(r) !== oldKey);
+    saveNow();
+    renderRamosModal();
+    render();
+    showToast(`Asignatura eliminada: ${oldName}`);
+  }
+});
+$('ramosModalList').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input[type="text"]')) {
+    e.preventDefault();
+    e.target.closest('.curso-item')?.querySelector('button[data-ract="rename"]')?.click();
+  }
+});
+
+// Modal para gestionar colegios + resumen
+function renderColegiosSummary() {
+  const box = $('colegiosSummaryTable');
+  if (!box) return;
+  const { rows, totalDocentes, totalContrato, totalHa } = getColegiosStats();
+  if (!rows.length) {
+    box.innerHTML = '<p class="muted" style="margin:4px 0">Sin colegios registrados.</p>';
+    return;
+  }
+  box.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Colegio</th>
+          <th class="num">Docentes</th>
+          <th class="num">Hr. contrato</th>
+          <th class="num">HA lectivas</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${esc(r.nombre)}</td>
+            <td class="num">${r.docentes}</td>
+            <td class="num">${r.horasContrato} h</td>
+            <td class="num">${r.ha} HA</td>
+          </tr>
+        `).join('')}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <th class="num">${totalDocentes}</th>
+          <th class="num">${totalContrato} h</th>
+          <th class="num">${totalHa} HA</th>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+}
+
+function renderColegiosModal() {
+  const listEl = $('colegiosModalList');
+  if (!listEl) return;
+  if (!state.colegios.length) {
+    listEl.innerHTML = '<p class="muted" style="margin:6px 0">No hay colegios guardados. Agrega uno arriba.</p>';
+  } else {
+    listEl.innerHTML = state.colegios.map((c, idx) => {
+      const esDef = c === state.colegioDefault;
+      return `
+        <div class="curso-item" data-colegio-row="${idx}">
+          <input type="text" value="${esc(c)}" data-old-colegio="${esc(c)}" aria-label="Nombre de colegio ${esc(c)}">
+          ${esDef
+            ? '<span class="default-badge">Predeterminado</span>'
+            : `<button type="button" data-colact="default" data-col="${esc(c)}">Predeterminar</button>`}
+          <button type="button" data-colact="rename" data-col="${esc(c)}">Renombrar</button>
+          <button type="button" data-colact="del" data-col="${esc(c)}" class="bad">Eliminar</button>
+        </div>
+      `;
+    }).join('');
+  }
+  renderColegiosSummary();
+}
+
+function openColegiosModal(triggerEl = null) {
+  lastColegiosTrigger = triggerEl || document.activeElement;
+  renderColegiosModal();
+  $('colegiosModal').hidden = false;
+  $('nuevoColegioInput').focus();
+}
+
+function closeColegiosModal() {
+  $('colegiosModal').hidden = true;
+  if (lastColegiosTrigger && typeof lastColegiosTrigger.focus === 'function') lastColegiosTrigger.focus();
+  lastColegiosTrigger = null;
+}
+
+$('cerrarColegiosModal').onclick = closeColegiosModal;
+$('colegiosModal').addEventListener('click', e => {
+  if (e.target === $('colegiosModal')) closeColegiosModal();
+});
+$('guardarNuevoColegio').onclick = () => {
+  const raw = $('nuevoColegioInput').value.trim();
+  if (!raw) return;
+  const res = ensureColegioEnLista(raw);
+  if (res.added && !state.colegioDefault) state.colegioDefault = res.name;
+  $('nuevoColegioInput').value = '';
+  saveNow();
+  renderColegiosModal();
+  render();
+  showToast(res.added ? `Colegio agregado: ${res.name}` : `Ya existe en la lista: ${res.name}`, !res.added);
+};
+$('nuevoColegioInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('guardarNuevoColegio').click();
+  }
+});
+$('colegiosModalList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-colact]');
+  if (!b) return;
+  const oldName = b.dataset.col;
+  const act = b.dataset.colact;
+  if (act === 'default') {
+    state.colegioDefault = oldName;
+    saveNow();
+    renderColegiosModal();
+    render();
+    showToast(`Colegio predeterminado: ${oldName}`);
+  } else if (act === 'rename') {
+    const input = b.closest('.curso-item')?.querySelector('input[type="text"]');
+    const newName = (input ? input.value : '').trim();
+    if (!newName) {
+      showToast('Escribe un nombre válido para el colegio.', true);
+      return;
+    }
+    const oldKey = normKey(oldName);
+    const newKey = normKey(newName);
+    if (oldKey !== newKey && state.colegios.some(c => normKey(c) === newKey)) {
+      showToast(`Ya existe un colegio llamado "${newName}".`, true);
+      return;
+    }
+    state.colegios = state.colegios.map(c => (normKey(c) === oldKey ? newName : c));
+    if (normKey(state.colegioDefault) === oldKey) state.colegioDefault = newName;
+    replaceColegioInDocs(oldName, newName);
+    saveNow();
+    renderColegiosModal();
+    render();
+    showToast(`Colegio renombrado: ${newName}`);
+  } else if (act === 'del') {
+    if (!confirm(`¿Eliminar el colegio "${oldName}" de la lista?`)) return;
+    const oldKey = normKey(oldName);
+    state.colegios = state.colegios.filter(c => normKey(c) !== oldKey);
+    if (normKey(state.colegioDefault) === oldKey) {
+      state.colegioDefault = state.colegios[0] || '';
+    }
+    state.docentes.forEach(d => {
+      if (normKey(d.colegio) === oldKey) d.colegio = state.colegioDefault || '';
+    });
+    saveNow();
+    renderColegiosModal();
+    render();
+    showToast(`Colegio eliminado: ${oldName}`);
+  }
+});
+$('colegiosModalList').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input[type="text"]')) {
+    e.preventDefault();
+    e.target.closest('.curso-item')?.querySelector('button[data-colact="rename"]')?.click();
+  }
+});
 
 function renderPrintHeader(d, photoUrl = '') {
   const el = $('printHeader');
@@ -975,7 +1336,7 @@ function restoreThemeAfterPrint() {
     prevThemeBeforePrint = null;
   }
   if (tempExpandedForPrint) {
-    document.querySelectorAll('.mod-body[data-print-Auto-open="1"], .mod-body[data-print-auto-open="1"]').forEach(body => {
+    document.querySelectorAll('.mod-body[data-print-auto-open="1"]').forEach(body => {
       body.hidden = true;
       delete body.dataset.printAutoOpen;
     });
@@ -1167,6 +1528,9 @@ function render() {
   const cNl = isModCollapsed(d, 'nolectivas');
 
   const collapsedCount = d.collapsedMods.length;
+  const customRamosCount = state.ramos.filter(isCustomRamo).length;
+  const colStats = getColegiosStats();
+  const currentColStat = colStats.rows.find(r => normKey(r.nombre) === normKey(d.colegio || state.colegioDefault || ''));
 
   $('ficha').innerHTML = `
     <div class="mod-toolbar no-print">
@@ -1196,6 +1560,8 @@ function render() {
               <input id="colegioSiempre" type="checkbox" ${esPredeterminado ? 'checked' : ''}>Usar siempre
             </label>
             <button id="addColegio" type="button">+ Colegio</button>
+            <button id="manageColegios" type="button">Colegios (${state.colegios.length})</button>
+            <span id="colegioStatPill" class="colegio-stat-pill">${currentColStat ? `${currentColStat.docentes} doc. · ${currentColStat.horasContrato} h` : '0 doc. · 0 h'}</span>
           </div>
         </div>
       </div>
@@ -1237,6 +1603,7 @@ function render() {
         <button id="row" type="button">+ Agregar curso</button>
         <button id="addCurso" type="button">+ Curso</button>
         <button id="manageCursos" type="button">Gestionar cursos</button>
+        <button id="manageRamos" type="button">Gestionar asignaturas${customRamosCount ? ` (${customRamosCount})` : ''}</button>
       </div>
     </div>
 
@@ -1378,6 +1745,25 @@ $('ficha').addEventListener('focusin', e => {
 $('ficha').addEventListener('keydown', e => {
   if (!e.target.classList.contains('ramo-input') || ramoMenu.hidden) return;
   const btns = [...ramoMenu.querySelectorAll('button[data-ramo]')];
+  if (e.key === 'Escape') {
+    closeRamoMenu();
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (btns.length) {
+      const chosen = btns[activeRamoIdx] || btns[0];
+      if (chosen) selectRamoValue(chosen.dataset.ramo);
+    } else if (isValidRamo(e.target.value)) {
+      const res = ensureRamoEnLista(e.target.value);
+      selectRamoValue(res.name);
+      saveNow();
+      showToast(res.added ? `Asignatura agregada: ${res.name}` : `Asignatura seleccionada: ${res.name}`);
+    } else if (e.target.value.trim()) {
+      showToast('Usa al menos 4 caracteres para agregar una asignatura.', true);
+    }
+    return;
+  }
   if (!btns.length) return;
   if (e.key === 'ArrowDown') {
     e.preventDefault();
@@ -1385,14 +1771,6 @@ $('ficha').addEventListener('keydown', e => {
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
     activeRamoIdx = (activeRamoIdx - 1 + btns.length) % btns.length;
-  } else if (e.key === 'Enter') {
-    e.preventDefault();
-    const chosen = btns[activeRamoIdx] || btns[0];
-    if (chosen) selectRamoValue(chosen.dataset.ramo);
-    return;
-  } else if (e.key === 'Escape') {
-    closeRamoMenu();
-    return;
   } else return;
   btns.forEach((b, i) => b.classList.toggle('active', i === activeRamoIdx));
   btns[activeRamoIdx]?.scrollIntoView({ block: 'nearest' });
@@ -1419,6 +1797,14 @@ $('ficha').addEventListener('input', e => {
     }
     syncPrintValues(d);
     renderPrintHeader(d, fotoUrlCache.get(d.id) || '');
+    if (k === 'colegio' || k === 'c') {
+      const colStats = getColegiosStats();
+      const st = colStats.rows.find(r => normKey(r.nombre) === normKey(d.colegio || state.colegioDefault || ''));
+      if ($('colegioStatPill')) {
+        $('colegioStatPill').textContent = st ? `${st.docentes} doc. · ${st.horasContrato} h` : '0 doc. · 0 h';
+      }
+      if (!$('colegiosModal').hidden) renderColegiosSummary();
+    }
   } else if (j !== undefined) {
     d.a[+j][+f] = f === '2' ? Math.max(0, parseInt(raw, 10) || 0) : el.value;
     if (f === '2') {
@@ -1457,6 +1843,7 @@ $('ficha').addEventListener('change', e => {
     renderPrintHeader(d, fotoUrlCache.get(d.id) || '');
     saveNow();
     summary();
+    if (!$('colegiosModal').hidden) renderColegiosSummary();
     return;
   }
   if (el.dataset.f === '1' && el.value.trim()) {
@@ -1502,14 +1889,16 @@ $('ficha').addEventListener('click', async e => {
   }
   if (b.id === 'print') { await triggerPrintWithPhotoSync(); return; }
   if (b.id === 'manageCursos') { openCursosModal(b); return; }
+  if (b.id === 'manageRamos') { openRamosModal(b); return; }
+  if (b.id === 'manageColegios') { openColegiosModal(b); return; }
   if (b.id === 'addColegio') {
     const nombre = prompt('Nombre del nuevo colegio:');
     if (nombre === null) return;
     const limpio = nombre.trim();
     if (!limpio) return;
-    ensureColegioEnLista(limpio);
-    d.colegio = limpio;
-    if (confirm(`¿Dejar "${limpio}" seleccionado siempre para futuros docentes?`)) state.colegioDefault = limpio;
+    const res = ensureColegioEnLista(limpio);
+    d.colegio = res.name;
+    if (confirm(`¿Dejar "${res.name}" seleccionado siempre para futuros docentes?`)) state.colegioDefault = res.name;
     saveNow();
     render();
     return;
@@ -1749,10 +2138,11 @@ const PASOS = [
   ['#add', 'Presiona «+ Agregar docente» para crear una nueva ficha con el colegio predeterminado.'],
   ['#foto', 'Opcional: sube una foto del docente (se comprime y guarda en IndexedDB sin saturar localStorage).'],
   ['[data-k="n"]', 'Completa los datos personales del docente: nombre, RUT, estamento, correo, título, mención, asistente y colegio.'],
-  ['#addColegio', 'Usa «Usar siempre» para fijar el colegio por defecto o «+ Colegio» para agregar otro colegio.'],
+  ['#manageColegios', 'Abre «Colegios» para renombrar, eliminar, cambiar el predeterminado y ver el resumen de docentes y horas por colegio.'],
   ['[data-k="c"]', 'Define las horas de contrato (1 a 44), tipo de contrato, jefatura y horas adicionales con su motivo.'],
-  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); en «Asignatura» puedes tocar la flecha o escribir para filtrar.'],
+  ['#row', 'Agrega cursos y asignaturas con sus horas pedagógicas (45 min); en «Asignatura» puedes tocar la flecha, escribir o presionar Enter para agregar una nueva.'],
   ['#manageCursos', 'Usa «+ Curso» para añadir uno rápido o «Gestionar cursos» para reordenar y eliminar cursos personalizados.'],
+  ['#manageRamos', 'Abre el modal para ver, agregar, renombrar o eliminar asignaturas personalizadas.'],
   ['#addpie', 'Si corresponde, registra los bloques PIE con día, entrada y salida para validar topes horarios y de curso.'],
   ['#sum', 'Revisa la distribución horaria: máximo legal, docencia de aula, recreos, no lectivas y alerta si excede la norma.'],
   ['[data-nl65="0"]', 'Distribuye los minutos semanales del tramo 65% y 35% de horas no lectivas.'],
@@ -1803,7 +2193,9 @@ addEventListener('resize', () => {
 });
 addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (!$('cursosModal').hidden) closeCursosModal();
+    if (!$('colegiosModal').hidden) closeColegiosModal();
+    else if (!$('ramosModal').hidden) closeRamosModal();
+    else if (!$('cursosModal').hidden) closeCursosModal();
     else if (!ramoMenu.hidden) closeRamoMenu();
     else guia(-1);
   }
